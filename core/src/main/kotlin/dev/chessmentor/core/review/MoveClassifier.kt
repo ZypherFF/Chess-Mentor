@@ -7,20 +7,24 @@ import dev.chessmentor.core.chess.San
 import dev.chessmentor.core.chess.Side
 import dev.chessmentor.core.engine.Analysis
 import dev.chessmentor.core.engine.Score
+import dev.chessmentor.core.i18n.L
+import dev.chessmentor.core.i18n.Tr
 import kotlin.math.exp
 
 /** Categorias no estilo da revisão do Chess.com. */
-enum class MoveClass(val label: String, val symbol: String, val argb: Long) {
-    BRILLIANT("Brilhante", "!!", 0xFF26C2A3),
-    GREAT("Ótimo", "!", 0xFF5C8BB0),
-    BEST("Melhor", "★", 0xFF81B64C),
-    EXCELLENT("Excelente", "👍", 0xFF96BC4B),
-    GOOD("Bom", "✓", 0xFF95AF8A),
-    BOOK("Teoria", "📖", 0xFFA88865),
-    INACCURACY("Imprecisão", "?!", 0xFFF7C631),
-    MISTAKE("Erro", "?", 0xFFFFA459),
-    MISS("Chance perdida", "✗", 0xFFFF7769),
-    BLUNDER("Capivarada", "??", 0xFFFA412D),
+enum class MoveClass(private val tr: Tr, val symbol: String, val argb: Long) {
+    BRILLIANT(L.tr("Brilliant", "Brilhante", "Brillante"), "!!", 0xFF26C2A3),
+    GREAT(L.tr("Great", "Ótimo", "Muy buena"), "!", 0xFF5C8BB0),
+    BEST(L.tr("Best", "Melhor", "Mejor"), "★", 0xFF81B64C),
+    EXCELLENT(L.tr("Excellent", "Excelente", "Excelente"), "👍", 0xFF96BC4B),
+    GOOD(L.tr("Good", "Bom", "Buena"), "✓", 0xFF95AF8A),
+    BOOK(L.tr("Book", "Teoria", "Teoría"), "📖", 0xFFA88865),
+    INACCURACY(L.tr("Inaccuracy", "Imprecisão", "Imprecisión"), "?!", 0xFFF7C631),
+    MISTAKE(L.tr("Mistake", "Erro", "Error"), "?", 0xFFFFA459),
+    MISS(L.tr("Missed chance", "Chance perdida", "Oportunidad perdida"), "✗", 0xFFFF7769),
+    BLUNDER(L.tr("Blunder", "Capivarada", "Error grave"), "??", 0xFFFA412D);
+
+    val label: String get() = tr.get()
 }
 
 data class MoveReview(

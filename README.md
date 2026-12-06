@@ -9,6 +9,7 @@
 - 🏅 A badge with the rating of each move
 - 🧭 Hint levels: evaluation only → threats → which piece to move → full move
 - 🎨 11 themes, 20 editable colors, and adjustable animations
+- 🌐 Three languages: English (default), Português (Brasil) and Español
 - 🔌 Embedded Stockfish: works without internet
 
 > **Personal use, bot games only.** See the [notice about Chess.com rules](#important-notice).
@@ -32,6 +33,7 @@
 
 | Where | What to do |
 |---|---|
+| Launcher › **Language** | Switch between English, Português (Brasil) and Español. It applies to the launcher, the drawer and the coach messages. |
 | Launcher › **Style and animations** | Choose a theme, arrow style, colors, and animations. The preview shows the result live. |
 | **♞** button (draggable) | Opens and closes the options drawer. |
 | Drawer | Turns each feature on or off, copies the PGN, recalibrates, pauses, or stops Mentor. |
@@ -81,6 +83,11 @@ site/   promotional website (Vite + Tailwind CSS + GSAP), published on GitHub Pa
 ```
 
 The development plan (phases and design decisions) is kept outside this repository.
+
+## Roadmap
+
+- Virtual assistant with a personality you choose (Supportive, Cheerful, Melancholic, Grumpy…).
+- Natural-language move explanations, Chess.com history import, weakness profile, puzzles from your own mistakes, opening journal, clock analysis, and human-like bots.
 
 ## Known limitations
 

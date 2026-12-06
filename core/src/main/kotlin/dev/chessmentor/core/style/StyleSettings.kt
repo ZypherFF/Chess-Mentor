@@ -1,11 +1,15 @@
 package dev.chessmentor.core.style
 
+import dev.chessmentor.core.i18n.L
+import dev.chessmentor.core.i18n.Tr
 import java.util.Locale
 
-enum class ArrowEntrance(val label: String) {
-    NONE("Aparece direto"),
-    FADE("Surge suave"),
-    GROW("Cresce da peça"),
+enum class ArrowEntrance(private val tr: Tr) {
+    NONE(L.tr("Appears instantly", "Aparece direto", "Aparece directo")),
+    FADE(L.tr("Soft fade-in", "Surge suave", "Surge suave")),
+    GROW(L.tr("Grows from the piece", "Cresce da peça", "Crece desde la pieza"));
+
+    val label: String get() = tr.get()
 }
 
 data class AnimationConfig(

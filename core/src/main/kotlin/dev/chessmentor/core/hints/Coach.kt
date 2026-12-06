@@ -7,16 +7,19 @@ import dev.chessmentor.core.chess.San
 import dev.chessmentor.core.chess.Side
 import dev.chessmentor.core.chess.Square
 import dev.chessmentor.core.engine.Analysis
+import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.review.Hanging
 import dev.chessmentor.core.review.WinChance
 
 /** Quanto o overlay revela. Cada nível inclui os anteriores. */
-enum class HintLevel(val label: String) {
-    OFF("Desligado"),
-    EVAL_ONLY("Só avaliação"),
-    THREATS("Avaliação + ameaças"),
-    PIECE("Qual peça mover"),
-    FULL("Lance completo"),
+enum class HintLevel(private val en: String, private val pt: String, private val es: String) {
+    OFF("Off", "Desligado", "Apagado"),
+    EVAL_ONLY("Evaluation only", "Só avaliação", "Solo evaluación"),
+    THREATS("Evaluation + threats", "Avaliação + ameaças", "Evaluación + amenazas"),
+    PIECE("Which piece to move", "Qual peça mover", "Qué pieza mover"),
+    FULL("Full move", "Lance completo", "Jugada completa");
+
+    val label: String get() = L.t(en, pt, es)
 }
 
 /** O que o overlay deve desenhar para a posição atual. */
@@ -66,7 +69,7 @@ object Coach {
             if (level >= HintLevel.THREATS) message = situation(pos, player, analysis)
         }
         if (message == null && danger.isNotEmpty()) {
-            message = "Atenção: ${danger.joinToString { describe(pos, it) }} sob ataque"
+            message = L.t("Careful: ${danger.joinToString { describe(pos, it) }} under attack", "Atenção: ${danger.joinToString { describe(pos, it) }} sob ataque", "Atención: ${danger.joinToString { describe(pos, it) }} bajo ataque")
         }
         return Advice(arrows, highlights, danger, opps, message)
     }
@@ -83,27 +86,32 @@ object Coach {
         val second = a.lines.getOrNull(1)
         if (second != null) {
             val gap = win - WinChance.of(second.score, player)
-            if (gap >= 15) return "Só existe um lance bom aqui — calcule com cuidado!"
+            if (gap >= 15) return L.t("Only one good move here — calculate carefully!", "Só existe um lance bom aqui — calcule com cuidado!", "Solo hay una buena jugada — ¡calcula con cuidado!")
         }
         val bm = a.bestMove
         if (bm != null && pos.isLegal(bm)) {
             val captured = pos.capturedBy(bm)
-            if (captured != 0 && Hanging.isEnPrise(pos, bm.to, player.opposite)) return "Há material de graça no tabuleiro."
-            if (pos.play(bm).isCheckmate()) return "Existe mate em 1!"
+            if (captured != 0 && Hanging.isEnPrise(pos, bm.to, player.opposite)) return L.t("There is free material on the board.", "Há material de graça no tabuleiro.", "Hay material gratis en el tablero.")
+            if (pos.play(bm).isCheckmate()) return L.t("Mate in 1 is available!", "Existe mate em 1!", "¡Hay mate en 1!")
         }
         return when {
-            win >= 90 -> "Posição ganha: simplifique e converta."
-            win <= 10 -> "Posição difícil: procure complicações."
+            win >= 90 -> L.t("Winning position: simplify and convert.", "Posição ganha: simplifique e converta.", "Posición ganadora: simplifica y convierte.")
+            win <= 10 -> L.t("Tough position: look for complications.", "Posição difícil: procure complicações.", "Posición difícil: busca complicaciones.")
             else -> null
         }
     }
 
     fun describe(pos: Position, sq: Int): String {
         val name = when (Piece.type(pos[sq])) {
-            Piece.PAWN -> "peão"; Piece.KNIGHT -> "cavalo"; Piece.BISHOP -> "bispo"
-            Piece.ROOK -> "torre"; Piece.QUEEN -> "dama"; Piece.KING -> "rei"; else -> "?"
+            Piece.PAWN -> L.t("pawn", "peão", "peón")
+            Piece.KNIGHT -> L.t("knight", "cavalo", "caballo")
+            Piece.BISHOP -> L.t("bishop", "bispo", "alfil")
+            Piece.ROOK -> L.t("rook", "torre", "torre")
+            Piece.QUEEN -> L.t("queen", "dama", "dama")
+            Piece.KING -> L.t("king", "rei", "rey")
+            else -> "?"
         }
-        return "$name em ${Square.name(sq)}"
+        return "$name ${L.t("on", "em", "en")} ${Square.name(sq)}"
     }
 
     fun moveText(pos: Position, move: Move?): String? = move?.takeIf { pos.isLegal(it) }?.let { San.of(pos, it) }

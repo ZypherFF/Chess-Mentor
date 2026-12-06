@@ -1,6 +1,7 @@
 package dev.chessmentor.core.session
 
 import dev.chessmentor.core.chess.Game
+import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.chess.Side
 import dev.chessmentor.core.engine.Analysis
 import dev.chessmentor.core.engine.ChessEngine
@@ -60,7 +61,7 @@ class MentorSession(
 
     private var rect: BoardRect? = null
     private var unexplained = 0
-    @Volatile private var state = OverlayState(status = "Procurando o tabuleiro…")
+    @Volatile private var state = OverlayState(status = L.t("Looking for the board…", "Procurando o tabuleiro…", "Buscando el tablero…"))
 
     private val engineExec = Executors.newSingleThreadExecutor { r -> Thread(r, "engine").apply { isDaemon = true } }
     @Volatile private var engine: ChessEngine? = null
@@ -95,7 +96,7 @@ class MentorSession(
                 if (rect != null) log("tabuleiro fora de vista (verificação: $check)")
                 rect = null
                 stabilizer.reset()
-                update { it.copy(board = null, status = if (reader.calibrated) null else "Procurando o tabuleiro…") }
+                update { it.copy(board = null, status = if (reader.calibrated) null else L.t("Looking for the board…", "Procurando o tabuleiro…", "Buscando el tablero…")) }
                 return
             }
             if (r != rect) log("tabuleiro em $r")
@@ -107,7 +108,7 @@ class MentorSession(
             if (reader.calibrateFromStart(frame, r, mask)) {
                 startNewGame()
             } else {
-                update { it.copy(board = r, status = "Comece uma partida nova para calibrar (posição inicial).") }
+                update { it.copy(board = r, status = L.t("Start a new game to calibrate (starting position).", "Comece uma partida nova para calibrar (posição inicial).", "Empieza una partida nueva para calibrar (posición inicial).")) }
             }
             return
         }
@@ -139,7 +140,7 @@ class MentorSession(
             }
             TrackResult.Unexplained -> {
                 if (++unexplained >= 6) {
-                    update { it.copy(board = r, status = "Perdi o fio da partida. Comece uma nova ou toque em Recalibrar.") }
+                    update { it.copy(board = r, status = L.t("I lost track of the game. Start a new one or tap Recalibrate.", "Perdi o fio da partida. Comece uma nova ou toque em Recalibrar.", "Perdí el hilo de la partida. Empieza una nueva o toca Recalibrar.")) }
                 }
             }
             TrackResult.Unchanged -> {
@@ -165,13 +166,13 @@ class MentorSession(
         reader.resetCalibration()
         tracker.reset()
         stabilizer.reset()
-        emit(OverlayState(status = "Recalibrando: volte à posição inicial."))
+        emit(OverlayState(status = L.t("Recalibrating: go back to the starting position.", "Recalibrando: volte à posição inicial.", "Recalibrando: vuelve a la posición inicial.")))
     }
 
     fun pgn(): String = tracker.game.toPgn(
         headers = mapOf(
-            "White" to if (player() == Side.WHITE) "Eu" else "Bot",
-            "Black" to if (player() == Side.BLACK) "Eu" else "Bot",
+            "White" to if (player() == Side.WHITE) L.t("Me", "Eu", "Yo") else "Bot",
+            "Black" to if (player() == Side.BLACK) L.t("Me", "Eu", "Yo") else "Bot",
         ),
     )
 
@@ -191,7 +192,7 @@ class MentorSession(
         emit(
             OverlayState(
                 board = rect, whiteAtBottom = reader.whiteAtBottom, player = player(),
-                status = "Partida detectada. Boa sorte!", paused = paused,
+                status = L.t("Game detected. Good luck!", "Partida detectada. Boa sorte!", "Partida detectada. ¡Buena suerte!"), paused = paused,
             ),
         )
         onPositionChanged(0)
@@ -239,7 +240,7 @@ class MentorSession(
         } catch (e: Exception) {
             log("falha na engine: $e")
             closeEngine()
-            update { it.copy(status = "Engine indisponível: ${e.message}") }
+            update { it.copy(status = L.t("Engine unavailable: ${e.message}", "Engine indisponível: ${e.message}", "Motor no disponible: ${e.message}")) }
         }
     }
 
@@ -269,7 +270,7 @@ class MentorSession(
         closeEngine()
         return runCatching { engineFactory(s) }
             .onSuccess { engine = it; engineKey = k; log("engine: ${it.name}") }
-            .onFailure { e -> update { it.copy(status = "Não consegui iniciar a engine: ${e.message}") } }
+            .onFailure { e -> update { it.copy(status = L.t("Could not start the engine: ${e.message}", "Não consegui iniciar a engine: ${e.message}", "No pude iniciar el motor: ${e.message}")) } }
             .getOrNull()
     }
 

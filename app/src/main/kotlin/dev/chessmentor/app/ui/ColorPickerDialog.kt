@@ -10,6 +10,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.SeekBar
 import android.widget.TextView
+import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.style.ColorMath
 
 /** Seletor de cor: matiz, saturação, brilho, transparência, código hex e paleta rápida. */
@@ -61,10 +62,10 @@ object ColorPickerDialog {
 
         root.addView(swatch)
         root.addView(hex)
-        bar("Matiz", 360, hsv[0].toInt()) { hsv[0] = it.toFloat(); refresh() }
-        bar("Saturação", 100, (hsv[1] * 100).toInt()) { hsv[1] = it / 100f; refresh() }
-        bar("Brilho", 100, (hsv[2] * 100).toInt()) { hsv[2] = it / 100f; refresh() }
-        bar("Transparência (255 = opaco)", 255, alpha) { alpha = it; refresh() }
+        bar(L.t("Hue", "Matiz", "Matiz"), 360, hsv[0].toInt()) { hsv[0] = it.toFloat(); refresh() }
+        bar(L.t("Saturation", "Saturação", "Saturación"), 100, (hsv[1] * 100).toInt()) { hsv[1] = it / 100f; refresh() }
+        bar(L.t("Brightness", "Brilho", "Brillo"), 100, (hsv[2] * 100).toInt()) { hsv[2] = it / 100f; refresh() }
+        bar(L.t("Opacity (255 = solid)", "Transparência (255 = opaco)", "Transparencia (255 = opaco)"), 255, alpha) { alpha = it; refresh() }
 
         hex.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
@@ -102,9 +103,9 @@ object ColorPickerDialog {
         AlertDialog.Builder(context)
             .setTitle(title)
             .setView(android.widget.ScrollView(context).apply { addView(root) })
-            .setPositiveButton("Aplicar") { _, _ -> onPick(color) }
-            .setNegativeButton("Cancelar", null)
-            .apply { if (onReset != null) setNeutralButton("Padrão do tema") { _, _ -> onReset() } }
+            .setPositiveButton(L.t("Apply", "Aplicar", "Aplicar")) { _, _ -> onPick(color) }
+            .setNegativeButton(L.t("Cancel", "Cancelar", "Cancelar"), null)
+            .apply { if (onReset != null) setNeutralButton(L.t("Theme default", "Padrão do tema", "Predeterminado del tema")) { _, _ -> onReset() } }
             .show()
     }
 }

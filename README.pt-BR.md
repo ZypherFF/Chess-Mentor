@@ -9,6 +9,7 @@
 - 🏅 Selo com a nota de cada lance
 - 🧭 Níveis de dica: só avaliação → ameaças → qual peça mover → lance completo
 - 🎨 11 temas, 20 cores editáveis e animações ajustáveis
+- 🌐 Três idiomas: English (padrão), Português (Brasil) e Español
 - 🔌 Stockfish embutido: funciona sem internet
 
 > **Uso pessoal, somente em partidas contra bots.** Veja o [aviso sobre as regras do Chess.com](#aviso-importante).
@@ -32,6 +33,7 @@
 
 | Onde | O que fazer |
 |---|---|
+| Launcher › **Idioma** | Alterna entre English, Português (Brasil) e Español. Vale para o launcher, a gaveta e as mensagens do treinador. |
 | Launcher › **Estilo e animações** | Escolher tema, estilo de seta, cores e animações. A prévia mostra o resultado ao vivo. |
 | Botão **♞** (arrastável) | Abre e fecha a gaveta de opções. |
 | Gaveta | Liga/desliga cada recurso, copia o PGN, recalibra, pausa ou encerra o Mentor. |
@@ -81,6 +83,11 @@ site/   site de divulgação (Vite + Tailwind CSS + GSAP), publicado no GitHub P
 ```
 
 O plano de desenvolvimento (fases e decisões de projeto) fica fora deste repositório.
+
+## Roadmap
+
+- Assistente virtual com a personalidade que você escolher (Suportivo, Alegre, Melancólico, Chato…).
+- Explicações dos lances em linguagem natural, importação do histórico do Chess.com, perfil de fraquezas, quebra-cabeças com os seus erros, diário de aberturas, análise do relógio e bots com estilo humano.
 
 ## Limitações conhecidas
 

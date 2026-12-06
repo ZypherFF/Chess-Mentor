@@ -7,18 +7,22 @@ import dev.chessmentor.core.chess.Square
 import dev.chessmentor.core.engine.Score
 import dev.chessmentor.core.hints.Advice
 import dev.chessmentor.core.hints.Arrow
+import dev.chessmentor.core.i18n.L
+import dev.chessmentor.core.i18n.Tr
 import dev.chessmentor.core.review.MoveClass
 import dev.chessmentor.core.review.MoveReview
 import dev.chessmentor.core.session.OverlayState
 
 /** Cenas de demonstração para a prévia de estilos (e testes). */
-enum class DemoScene(val label: String) {
-    ARROWS("Setas"),
-    DANGER("Peça pendurada"),
-    OPPORTUNITY("Captura de graça"),
-    BRILLIANT("Lance brilhante"),
-    GREAT("Lance ótimo"),
-    BLUNDER("Capivarada"),
+enum class DemoScene(private val tr: Tr) {
+    ARROWS(L.tr("Arrows", "Setas", "Flechas")),
+    DANGER(L.tr("Hanging piece", "Peça pendurada", "Pieza colgada")),
+    OPPORTUNITY(L.tr("Free capture", "Captura de graça", "Captura gratis")),
+    BRILLIANT(L.tr("Brilliant move", "Lance brilhante", "Jugada brillante")),
+    GREAT(L.tr("Great move", "Lance ótimo", "Muy buena jugada")),
+    BLUNDER(L.tr("Blunder", "Capivarada", "Error grave"));
+
+    val label: String get() = tr.get()
 }
 
 object Demo {
@@ -46,11 +50,11 @@ object Demo {
             )
             DemoScene.DANGER -> base.copy(
                 eval = Score.Cp(-30),
-                advice = Advice(listOf(Arrow(sq("c4"), sq("b3"), 0)), emptyList(), listOf(sq("c4"), sq("f3")), emptyList(), "Atenção: bispo em c4 sob ataque"),
+                advice = Advice(listOf(Arrow(sq("c4"), sq("b3"), 0)), emptyList(), listOf(sq("c4"), sq("f3")), emptyList(), L.t("Careful: bishop on c4 under attack", "Atenção: bispo em c4 sob ataque", "Atención: alfil en c4 bajo ataque")),
             )
             DemoScene.OPPORTUNITY -> base.copy(
                 eval = Score.Cp(210),
-                advice = Advice(listOf(Arrow(sq("c4"), sq("f7"), 0)), emptyList(), emptyList(), listOf(sq("f7")), "Há material de graça no tabuleiro."),
+                advice = Advice(listOf(Arrow(sq("c4"), sq("f7"), 0)), emptyList(), emptyList(), listOf(sq("f7")), L.t("There is free material on the board.", "Há material de graça no tabuleiro.", "Hay material gratis en el tablero.")),
             )
             DemoScene.BRILLIANT -> base.copy(
                 eval = Score.Cp(180),

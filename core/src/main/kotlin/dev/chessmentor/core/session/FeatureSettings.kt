@@ -1,16 +1,22 @@
 package dev.chessmentor.core.session
 
 import dev.chessmentor.core.hints.HintLevel
+import dev.chessmentor.core.i18n.L
+import dev.chessmentor.core.i18n.Tr
 
-enum class EngineSource(val label: String) {
-    LOCAL("Stockfish no aparelho"),
-    REMOTE("API remota (chess-api.com)"),
+enum class EngineSource(private val tr: Tr) {
+    LOCAL(L.tr("Stockfish on this device", "Stockfish no aparelho", "Stockfish en el dispositivo")),
+    REMOTE(L.tr("Remote API (chess-api.com)", "API remota (chess-api.com)", "API remota (chess-api.com)"));
+
+    val label: String get() = tr.get()
 }
 
-enum class PlayerSide(val label: String) {
-    AUTO("Automático (peças de baixo)"),
-    WHITE("Brancas"),
-    BLACK("Pretas"),
+enum class PlayerSide(private val tr: Tr) {
+    AUTO(L.tr("Automatic (bottom pieces)", "Automático (peças de baixo)", "Automático (piezas de abajo)")),
+    WHITE(L.tr("White", "Brancas", "Blancas")),
+    BLACK(L.tr("Black", "Pretas", "Negras"));
+
+    val label: String get() = tr.get()
 }
 
 /** Todas as opções que o jogador liga/desliga na gaveta do overlay. */

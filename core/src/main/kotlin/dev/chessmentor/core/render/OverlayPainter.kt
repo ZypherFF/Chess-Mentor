@@ -1,6 +1,7 @@
 package dev.chessmentor.core.render
 
 import dev.chessmentor.core.chess.Side
+import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.chess.Square
 import dev.chessmentor.core.review.MoveClass
 import dev.chessmentor.core.review.WinChance
@@ -72,7 +73,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
 
     private fun message(st: OverlayState): String? = st.status ?: st.advice?.message ?: st.lastReview?.let { r ->
         val base = "${r.san}: ${r.classification.label}"
-        if (r.classification >= MoveClass.INACCURACY && r.bestSan != null) "$base — melhor era ${r.bestSan}" else base
+        if (r.classification >= MoveClass.INACCURACY && r.bestSan != null) "$base — ${L.t("best was", "melhor era", "lo mejor era")} ${r.bestSan}" else base
     }
 
     private fun observe(st: OverlayState, now: Long) {

@@ -69,7 +69,7 @@ class Game(val initial: Position = Position.start()) {
 
     fun toPgn(headers: Map<String, String> = emptyMap(), result: String = "*"): String = buildString {
         val all = linkedMapOf(
-            "Event" to "Partida contra bot",
+            "Event" to dev.chessmentor.core.i18n.L.t("Game vs bot", "Partida contra bot", "Partida contra bot"),
             "Site" to "Chess.com (app)",
             "White" to "?",
             "Black" to "?",

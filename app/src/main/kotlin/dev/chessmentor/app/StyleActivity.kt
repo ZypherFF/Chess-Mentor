@@ -18,6 +18,9 @@ import androidx.activity.ComponentActivity
 import dev.chessmentor.app.ui.ColorPickerDialog
 import dev.chessmentor.app.ui.StylePreviewView
 import dev.chessmentor.app.ui.UiKit
+import dev.chessmentor.core.i18n.L
+import dev.chessmentor.core.i18n.Tr
+import dev.chessmentor.core.review.MoveClass
 import dev.chessmentor.core.render.DemoScene
 import dev.chessmentor.core.style.AnimationConfig
 import dev.chessmentor.core.style.ArrowEntrance
@@ -36,7 +39,10 @@ import java.util.Locale
  */
 @SuppressLint("SetTextI18n", "UseSwitchCompatOrMaterialCode")
 class StyleActivity : ComponentActivity() {
-    private enum class Tab(val label: String) { THEMES("Temas"), COLORS("Cores"), ANIM("Animações") }
+    private enum class Tab(private val tr: Tr) {
+        THEMES(L.tr("Themes", "Temas", "Temas")), COLORS(L.tr("Colors", "Cores", "Colores")), ANIM(L.tr("Animations", "Animações", "Animaciones"));
+        val label: String get() = tr.get()
+    }
 
     private lateinit var ui: UiKit
     private lateinit var store: StyleStore
@@ -83,8 +89,8 @@ class StyleActivity : ComponentActivity() {
         }
 
         val header = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(ui.text("Estilo e animações", 20f, fg, bold = true), LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(ui.button("Concluir", surface, fg) { finish() })
+        header.addView(ui.text(L.t("Style and animations", "Estilo e animações", "Estilo y animaciones"), 20f, fg, bold = true), LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(ui.button(L.t("Done", "Concluir", "Listo"), surface, fg) { finish() })
         root.addView(header)
 
         // Prévia fixa no topo (a lista de opções rola por baixo dela).
@@ -93,9 +99,9 @@ class StyleActivity : ComponentActivity() {
         root.addView(preview, LinearLayout.LayoutParams(previewWidth, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
 
         val scenes = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        scenes.addView(chip("Auto", scene == null) { scene = null; preview.scene = null; build() })
+        scenes.addView(chip(L.t("Auto", "Auto", "Auto"), scene == null) { scene = null; preview.scene = null; build() })
         for (sc in DemoScene.entries) scenes.addView(chip(sc.label, scene == sc) { scene = sc; preview.scene = sc; build() })
-        scenes.addView(chip("▶ Repetir", false) { preview.replay() })
+        scenes.addView(chip(L.t("▶ Replay", "▶ Repetir", "▶ Repetir"), false) { preview.replay() })
         root.addView(HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(scenes) })
 
         val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, ui.dp(6), 0, ui.dp(2)) }
@@ -120,45 +126,45 @@ class StyleActivity : ComponentActivity() {
     // ----------------------------------------------------------------------- Temas
 
     private fun themesTab(col: LinearLayout) {
-        col.addView(heading("Temas prontos"))
+        col.addView(heading(L.t("Ready-made themes", "Temas prontos", "Temas listos")))
         for (pair in ThemePresets.ALL.chunked(2)) {
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             for (t in pair) row.addView(themeCard(t.id), LinearLayout.LayoutParams(0, -2, 1f).apply { setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4)) })
             if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
             col.addView(row)
         }
-        if (style.customized) col.addView(note("O tema tem ajustes seus (cores/setas/selos). Escolher outro tema os descarta."))
+        if (style.customized) col.addView(note(L.t("This theme has your tweaks (colors/arrows/badges). Choosing another theme discards them.", "O tema tem ajustes seus (cores/setas/selos). Escolher outro tema os descarta.", "El tema tiene ajustes tuyos (colores/flechas/sellos). Elegir otro tema los descarta.")))
 
-        col.addView(heading("Setas"))
+        col.addView(heading(L.t("Arrows", "Setas", "Flechas")))
         val arrows = flow()
-        arrows.addView(chip("Seguir o tema", style.arrowStyle == null) { commit(style.copy(arrowStyle = null)) })
+        arrows.addView(chip(L.t("Follow the theme", "Seguir o tema", "Seguir el tema"), style.arrowStyle == null) { commit(style.copy(arrowStyle = null)) })
         for (a in ArrowStyle.entries) arrows.addView(chip(a.label, style.arrowStyle == a) { commit(style.copy(arrowStyle = a)) })
         col.addView(scroll(arrows))
 
-        col.addView(heading("Selos dos lances (Brilhante … Capivarada)"))
+        col.addView(heading(L.t("Move badges (${MoveClass.BRILLIANT.label} … ${MoveClass.BLUNDER.label})", "Selos dos lances (${MoveClass.BRILLIANT.label} … ${MoveClass.BLUNDER.label})", "Sellos de las jugadas (${MoveClass.BRILLIANT.label} … ${MoveClass.BLUNDER.label})")))
         val badges = flow()
-        badges.addView(chip("Seguir o tema", style.badgePalette == null) { commit(style.copy(badgePalette = null)) })
+        badges.addView(chip(L.t("Follow the theme", "Seguir o tema", "Seguir el tema"), style.badgePalette == null) { commit(style.copy(badgePalette = null)) })
         for (b in BadgePalette.entries) badges.addView(chip(b.label, style.badgePalette == b) { commit(style.copy(badgePalette = b)) })
         col.addView(scroll(badges))
 
-        col.addView(heading("Ajustes finos"))
-        slider(col, "Espessura das setas", style.arrowThickness, 0.7f, 1.3f, { "${(it * 100).toInt()}%" }) { commit(style.copy(arrowThickness = it), false) }
-        slider(col, "Opacidade do overlay", style.overlayOpacity, 0.4f, 1f, { "${(it * 100).toInt()}%" }) { commit(style.copy(overlayOpacity = it), false) }
-        slider(col, "Tamanho dos textos", style.textScale, 0.8f, 1.4f, { "${(it * 100).toInt()}%" }) { commit(style.copy(textScale = it), false) }
+        col.addView(heading(L.t("Fine tuning", "Ajustes finos", "Ajustes finos")))
+        slider(col, L.t("Arrow thickness", "Espessura das setas", "Grosor de las flechas"), style.arrowThickness, 0.7f, 1.3f, { "${(it * 100).toInt()}%" }) { commit(style.copy(arrowThickness = it), false) }
+        slider(col, L.t("Overlay opacity", "Opacidade do overlay", "Opacidad del overlay"), style.overlayOpacity, 0.4f, 1f, { "${(it * 100).toInt()}%" }) { commit(style.copy(overlayOpacity = it), false) }
+        slider(col, L.t("Text size", "Tamanho dos textos", "Tamaño de los textos"), style.textScale, 0.8f, 1.4f, { "${(it * 100).toInt()}%" }) { commit(style.copy(textScale = it), false) }
 
-        col.addView(heading("Compartilhar"))
-        col.addView(note("O código leva tema, cores e animações. Mande para outro aparelho ou guarde como backup."))
+        col.addView(heading(L.t("Share", "Compartilhar", "Compartir")))
+        col.addView(note(L.t("The code carries theme, colors and animations. Send it to another device or keep it as a backup.", "O código leva tema, cores e animações. Mande para outro aparelho ou guarde como backup.", "El código incluye tema, colores y animaciones. Envíalo a otro dispositivo o guárdalo como copia de seguridad.")))
         val share = flow()
-        share.addView(ui.button("Copiar código", surface, fg) {
+        share.addView(ui.button(L.t("Copy code", "Copiar código", "Copiar código"), surface, fg) {
             getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("estilo", style.encode()))
-            toast("Código copiado")
+            toast(L.t("Code copied", "Código copiado", "Código copiado"))
         })
-        share.addView(ui.button("Colar código", surface, fg) {
+        share.addView(ui.button(L.t("Paste code", "Colar código", "Pegar código"), surface, fg) {
             val text = getSystemService(ClipboardManager::class.java).primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
             val decoded = StyleSettings.decode(text)
-            if (decoded == null) toast("A área de transferência não tem um código de estilo válido") else { commit(decoded); toast("Estilo aplicado") }
+            if (decoded == null) toast(L.t("The clipboard does not contain a valid style code", "A área de transferência não tem um código de estilo válido", "El portapapeles no tiene un código de estilo válido")) else { commit(decoded); toast(L.t("Style applied", "Estilo aplicado", "Estilo aplicado")) }
         })
-        share.addView(ui.button("Restaurar padrão", surface, fg) { commit(StyleSettings()) })
+        share.addView(ui.button(L.t("Restore defaults", "Restaurar padrão", "Restaurar valores"), surface, fg) { commit(StyleSettings()) })
         col.addView(scroll(share))
     }
 
@@ -187,12 +193,12 @@ class StyleActivity : ComponentActivity() {
     // ----------------------------------------------------------------------- Cores
 
     private fun colorsTab(col: LinearLayout) {
-        col.addView(note("Toque numa cor para mudar. Cada ajuste vale sobre o tema atual (${style.baseTheme.emoji} ${style.baseTheme.name})."))
+        col.addView(note(L.t("Tap a color to change it. Each tweak applies on top of the current theme (${style.baseTheme.emoji} ${style.baseTheme.name}).", "Toque numa cor para mudar. Cada ajuste vale sobre o tema atual (${style.baseTheme.emoji} ${style.baseTheme.name}).", "Toca un color para cambiarlo. Cada ajuste se aplica sobre el tema actual (${style.baseTheme.emoji} ${style.baseTheme.name}).")))
         for ((group, slots) in ColorSlot.entries.groupBy { it.group }) {
             col.addView(heading(group))
             for (slot in slots) col.addView(colorRow(slot))
         }
-        col.addView(ui.button("Limpar minhas cores", surface, fg) { commit(style.copy(overrides = emptyMap())) })
+        col.addView(ui.button(L.t("Clear my colors", "Limpar minhas cores", "Borrar mis colores"), surface, fg) { commit(style.copy(overrides = emptyMap())) })
     }
 
     private fun colorRow(slot: ColorSlot): View {
@@ -229,29 +235,29 @@ class StyleActivity : ComponentActivity() {
         val a = style.anim
         fun set(f: (AnimationConfig) -> AnimationConfig, rebuild: Boolean = true) = commit(style.copy(anim = f(style.anim)), rebuild)
 
-        col.addView(toggle("Animações ligadas", a.enabled) { v -> set({ it.copy(enabled = v) }) })
-        col.addView(ui.button("▶ Reproduzir de novo", accent, ui.readable(accent)) { preview.replay() })
-        slider(col, "Velocidade", a.speed, 0.5f, 2f, { String.format(Locale.US, "%.1f×", it) }) { v -> set({ it.copy(speed = v) }, false) }
-        slider(col, "Intensidade", a.intensity, 0.3f, 1.6f, { String.format(Locale.US, "%.1f×", it) }) { v -> set({ it.copy(intensity = v) }, false) }
+        col.addView(toggle(L.t("Animations on", "Animações ligadas", "Animaciones activadas"), a.enabled) { v -> set({ it.copy(enabled = v) }) })
+        col.addView(ui.button(L.t("▶ Play again", "▶ Reproduzir de novo", "▶ Reproducir de nuevo"), accent, ui.readable(accent)) { preview.replay() })
+        slider(col, L.t("Speed", "Velocidade", "Velocidad"), a.speed, 0.5f, 2f, { String.format(Locale.US, "%.1f×", it) }) { v -> set({ it.copy(speed = v) }, false) }
+        slider(col, L.t("Intensity", "Intensidade", "Intensidad"), a.intensity, 0.3f, 1.6f, { String.format(Locale.US, "%.1f×", it) }) { v -> set({ it.copy(intensity = v) }, false) }
 
-        col.addView(heading("Entrada das setas"))
+        col.addView(heading(L.t("Arrow entrance", "Entrada das setas", "Entrada de las flechas")))
         val ent = flow()
         for (e in ArrowEntrance.entries) ent.addView(chip(e.label, a.arrowEntrance == e) { set({ c -> c.copy(arrowEntrance = e) }) })
         col.addView(scroll(ent))
 
-        col.addView(heading("Efeitos"))
-        col.addView(toggle("Seta do melhor lance pulsando", a.arrowPulse) { v -> set({ it.copy(arrowPulse = v) }) })
-        col.addView(toggle("Zoom na peça pendurada", a.dangerZoom) { v -> set({ it.copy(dangerZoom = v) }) })
-        col.addView(toggle("Pulso na peça do bot capturável", a.opportunityPulse) { v -> set({ it.copy(opportunityPulse = v) }) })
-        col.addView(toggle("Selo do lance salta ao aparecer", a.badgePop) { v -> set({ it.copy(badgePop = v) }) })
-        col.addView(toggle("Selo treme nos erros", a.badgeShake) { v -> set({ it.copy(badgeShake = v) }) })
-        col.addView(toggle("Estrelinhas nos lances brilhantes", a.sparkles) { v -> set({ it.copy(sparkles = v) }) })
-        col.addView(toggle("Barra de avaliação desliza suave", a.evalTween) { v -> set({ it.copy(evalTween = v) }) })
-        col.addView(toggle("Mensagem entra deslizando", a.messageSlide) { v -> set({ it.copy(messageSlide = v) }) })
-        col.addView(toggle("Mensagem digitada letra a letra", a.typewriter) { v -> set({ it.copy(typewriter = v) }) })
-        col.addView(toggle("Botão ♞ respirando", a.bubbleBreath) { v -> set({ it.copy(bubbleBreath = v) }) })
-        col.addView(toggle("Gaveta desliza ao abrir", a.drawerSlide) { v -> set({ it.copy(drawerSlide = v) }) })
-        col.addView(note("Animações redesenham a tela ~30 vezes por segundo só enquanto algo se mexe. Em aparelhos mais fracos, desligue o pulso e a respiração."))
+        col.addView(heading(L.t("Effects", "Efeitos", "Efectos")))
+        col.addView(toggle(L.t("Best-move arrow pulsing", "Seta do melhor lance pulsando", "Flecha de la mejor jugada pulsando"), a.arrowPulse) { v -> set({ it.copy(arrowPulse = v) }) })
+        col.addView(toggle(L.t("Zoom on the hanging piece", "Zoom na peça pendurada", "Zoom en la pieza colgada"), a.dangerZoom) { v -> set({ it.copy(dangerZoom = v) }) })
+        col.addView(toggle(L.t("Pulse on the capturable bot piece", "Pulso na peça do bot capturável", "Pulso en la pieza capturable del bot"), a.opportunityPulse) { v -> set({ it.copy(opportunityPulse = v) }) })
+        col.addView(toggle(L.t("Move badge pops in", "Selo do lance salta ao aparecer", "El sello de la jugada salta al aparecer"), a.badgePop) { v -> set({ it.copy(badgePop = v) }) })
+        col.addView(toggle(L.t("Badge shakes on mistakes", "Selo treme nos erros", "El sello tiembla en los errores"), a.badgeShake) { v -> set({ it.copy(badgeShake = v) }) })
+        col.addView(toggle(L.t("Sparkles on brilliant moves", "Estrelinhas nos lances brilhantes", "Estrellitas en las jugadas brillantes"), a.sparkles) { v -> set({ it.copy(sparkles = v) }) })
+        col.addView(toggle(L.t("Evaluation bar glides smoothly", "Barra de avaliação desliza suave", "La barra de evaluación se desliza suave"), a.evalTween) { v -> set({ it.copy(evalTween = v) }) })
+        col.addView(toggle(L.t("Message slides in", "Mensagem entra deslizando", "El mensaje entra deslizándose"), a.messageSlide) { v -> set({ it.copy(messageSlide = v) }) })
+        col.addView(toggle(L.t("Message typed letter by letter", "Mensagem digitada letra a letra", "Mensaje escrito letra a letra"), a.typewriter) { v -> set({ it.copy(typewriter = v) }) })
+        col.addView(toggle(L.t("♞ button breathing", "Botão ♞ respirando", "Botón ♞ respirando"), a.bubbleBreath) { v -> set({ it.copy(bubbleBreath = v) }) })
+        col.addView(toggle(L.t("Drawer slides open", "Gaveta desliza ao abrir", "El cajón se desliza al abrir"), a.drawerSlide) { v -> set({ it.copy(drawerSlide = v) }) })
+        col.addView(note(L.t("Animations redraw the screen ~30 times per second only while something moves. On weaker devices, turn off the pulse and breathing.", "Animações redesenham a tela ~30 vezes por segundo só enquanto algo se mexe. Em aparelhos mais fracos, desligue o pulso e a respiração.", "Las animaciones redibujan la pantalla ~30 veces por segundo solo mientras algo se mueve. En dispositivos más lentos, desactiva el pulso y la respiración.")))
     }
 
     // ----------------------------------------------------------------------- componentes

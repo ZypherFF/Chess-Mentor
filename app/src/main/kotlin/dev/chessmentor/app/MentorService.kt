@@ -1,5 +1,6 @@
 package dev.chessmentor.app
 
+import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.session.FeatureSettings
 import dev.chessmentor.core.session.MentorSession
 import android.app.Activity
@@ -93,6 +94,7 @@ class MentorService : Service() {
         )
         ov.show()
         styleListener = { st -> main.post { overlay?.applyStyle(st) } }
+        languageListener = { main.post { overlay?.applyStyle(styleStore.load()); refreshNotification() } }
         startCapture(proj)
         running = true
         return START_NOT_STICKY
@@ -182,7 +184,7 @@ class MentorService : Service() {
             DrawerAction.COPY_PGN -> {
                 val pgn = pipeline?.pgn() ?: return
                 getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("PGN", pgn))
-                Toast.makeText(this, "PGN copiado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, L.t("PGN copied", "PGN copiado", "PGN copiado"), Toast.LENGTH_SHORT).show()
             }
             DrawerAction.RECALIBRATE -> vision.post { pipeline?.recalibrate() }
             DrawerAction.TOGGLE_PAUSE -> pipeline?.let { it.paused = !it.paused }
@@ -194,6 +196,7 @@ class MentorService : Service() {
     override fun onDestroy() {
         running = false
         styleListener = null
+        languageListener = null
         vision.removeCallbacksAndMessages(null)
         pipeline?.shutdown()
         overlay?.hide()
@@ -204,9 +207,13 @@ class MentorService : Service() {
         super.onDestroy()
     }
 
+    private fun refreshNotification() {
+        getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
+    }
+
     private fun notification(): Notification {
         val nm = getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CHANNEL, "Chess Mentor ativo", NotificationManager.IMPORTANCE_LOW))
+        nm.createNotificationChannel(NotificationChannel(CHANNEL, L.t("Chess Mentor active", "Chess Mentor ativo", "Chess Mentor activo"), NotificationManager.IMPORTANCE_LOW))
         val stop = PendingIntent.getService(
             this, 1, Intent(this, MentorService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE,
@@ -216,10 +223,10 @@ class MentorService : Service() {
         )
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Chess Mentor ativo")
-            .setContentText("Analisando o tabuleiro na tela")
+            .setContentTitle(L.t("Chess Mentor active", "Chess Mentor ativo", "Chess Mentor activo"))
+            .setContentText(L.t("Analyzing the board on screen", "Analisando o tabuleiro na tela", "Analizando el tablero en pantalla"))
             .setContentIntent(open)
-            .addAction(Notification.Action.Builder(null, "Encerrar", stop).build())
+            .addAction(Notification.Action.Builder(null, L.t("Stop", "Encerrar", "Cerrar"), stop).build())
             .setOngoing(true)
             .build()
     }
@@ -237,6 +244,9 @@ class MentorService : Service() {
         /** Preenchido enquanto o serviço roda: a tela de estilo usa para aplicar mudanças ao vivo. */
         @Volatile private var styleListener: ((dev.chessmentor.core.style.StyleSettings) -> Unit)? = null
 
+        @Volatile private var languageListener: (() -> Unit)? = null
+        /** Avisa o overlay que o idioma mudou (reconstrói a gaveta e a notificação). */
+        fun pushLanguage() { languageListener?.invoke() }
         fun pushStyle(s: dev.chessmentor.core.style.StyleSettings) { styleListener?.invoke(s) }
 
         fun start(context: Context, resultCode: Int, data: Intent) {
