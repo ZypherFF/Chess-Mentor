@@ -116,24 +116,30 @@ class BoardLocator(
         return merged
     }
 
-    /** Confere o padrão xadrez amostrando o fundo de cada casa. */
-    fun verify(frame: RgbFrame, rect: BoardRect): Boolean {
-        val lums = IntArray(64)
+    /**
+     * Confere o padrão xadrez amostrando o fundo de cada casa. Casas cujo fundo está
+     * encoberto (máscara do overlay) são ignoradas. Barato: dá para rodar a cada quadro.
+     */
+    fun verify(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): Boolean {
+        if (rect.left < 0 || rect.top < 0 || rect.right > frame.width || rect.bottom > frame.height) return false
+        val lums = arrayOfNulls<Int>(64)
         for (row in 0 until 8) for (col in 0 until 8) {
-            lums[row * 8 + col] = Colors.lum(SquareSampler.background(frame, rect, col, row, ExclusionMask.NONE) ?: return false)
+            lums[row * 8 + col] = SquareSampler.background(frame, rect, col, row, mask)?.let { Colors.lum(it) }
         }
-        // Paridade (col+row) par = casa clara no topo-esquerda (a8 é clara).
-        val even = (0 until 64).filter { ((it % 8) + (it / 8)) % 2 == 0 }.map { lums[it] }.sorted()
-        val odd = (0 until 64).filter { ((it % 8) + (it / 8)) % 2 == 1 }.map { lums[it] }.sorted()
+        val seen = (0 until 64).filter { lums[it] != null }
+        if (seen.size < 40) return false
+        // Paridade (col+row) par = casa clara (o canto superior esquerdo é sempre claro).
+        val even = seen.filter { ((it % 8) + (it / 8)) % 2 == 0 }.map { lums[it]!! }.sorted()
+        val odd = seen.filter { ((it % 8) + (it / 8)) % 2 == 1 }.map { lums[it]!! }.sorted()
+        if (even.isEmpty() || odd.isEmpty()) return false
         val evenMed = even[even.size / 2]
         val oddMed = odd[odd.size / 2]
-        if (abs(evenMed - oddMed) < 15) return false
+        if (evenMed - oddMed < 15) return false
         val threshold = (evenMed + oddMed) / 2
-        val evenLight = evenMed > oddMed
         var wrong = 0
-        for (i in 0 until 64) {
-            val light = lums[i] > threshold
-            val shouldBeLight = (((i % 8) + (i / 8)) % 2 == 0) == evenLight
+        for (i in seen) {
+            val light = lums[i]!! > threshold
+            val shouldBeLight = ((i % 8) + (i / 8)) % 2 == 0
             if (light != shouldBeLight) wrong++
         }
         return wrong <= 6
