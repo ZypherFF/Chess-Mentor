@@ -53,6 +53,17 @@ cd Chess-Mentor
 
 For the APK, create a `local.properties` file with `sdk.dir=/path/to/android-sdk`.
 
+## Website
+
+The promotional website lives in `site/` and is published automatically to GitHub Pages: **https://zypherff.github.io/Chess-Mentor/**
+
+```bash
+cd site
+npm install
+npm run dev       # local preview with hot reload
+npm run build     # production build in site/dist
+```
+
 ## Project structure
 
 ```
@@ -66,7 +77,7 @@ core/   Pure Kotlin, testable on a PC
   style/     themes, colors, animations, and the style code
   render/    overlay drawing, independent of Android (testable and exportable to PNG)
 app/    Android: launcher, screen capture, pipeline, overlay, and drawer
-site/   promotional page (index.html, opens directly in a browser)
+site/   promotional website (Vite + Tailwind CSS + GSAP), published on GitHub Pages
 ```
 
 The development plan (phases and design decisions) is kept outside this repository.
