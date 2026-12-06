@@ -29,6 +29,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 class MainActivity : ComponentActivity() {
     private lateinit var overlayStatus: TextView
     private lateinit var engineStatus: TextView
+    private lateinit var styleStatus: TextView
     private lateinit var serviceStatus: TextView
     private lateinit var stopButton: Button
 
@@ -88,7 +89,12 @@ class MainActivity : ComponentActivity() {
         engineStatus = text("", 14f, Color.rgb(200, 200, 200))
         col.addView(engineStatus)
 
-        col.addView(text("3. Jogar", 17f, bold = true))
+        col.addView(text("3. Estilo e animações", 17f, bold = true))
+        styleStatus = text("", 14f, Color.rgb(200, 200, 200))
+        col.addView(styleStatus)
+        col.addView(button("Personalizar temas, cores e animações") { startActivity(Intent(this, StyleActivity::class.java)) })
+
+        col.addView(text("4. Jogar", 17f, bold = true))
         col.addView(
             text(
                 "Ao iniciar, o Android pergunta o que compartilhar: escolha a TELA INTEIRA. " +
@@ -119,6 +125,9 @@ class MainActivity : ComponentActivity() {
         val local = Engines.stockfishBinary(this).exists()
         engineStatus.text = if (local) "✓ Stockfish embutido no app" else
             "Stockfish local não encontrado neste APK — será usada a API remota (precisa de internet)."
+        val st = StyleStore(this).load()
+        styleStatus.text = "Tema atual: ${st.baseTheme.emoji} ${st.baseTheme.name}" +
+            (if (st.customized) " (com ajustes)" else "") + if (st.anim.enabled) " · animações ligadas" else " · animações desligadas"
         serviceStatus.text = if (MentorService.running) "Mentor ativo." else ""
     }
 

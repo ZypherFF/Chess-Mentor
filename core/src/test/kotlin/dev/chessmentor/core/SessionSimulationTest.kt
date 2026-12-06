@@ -8,7 +8,11 @@ import dev.chessmentor.core.engine.UciEngine
 import dev.chessmentor.core.session.FeatureSettings
 import dev.chessmentor.core.session.MentorSession
 import dev.chessmentor.core.session.OverlayState
-import dev.chessmentor.core.vision.ArrowShape
+import dev.chessmentor.core.render.BoardGeom
+import dev.chessmentor.core.render.OverlayPainter
+import dev.chessmentor.core.style.AnimationConfig
+import dev.chessmentor.core.style.StyleSettings
+import java.awt.image.BufferedImage
 import dev.chessmentor.core.vision.BoardRect
 import dev.chessmentor.core.vision.Colors
 import dev.chessmentor.core.vision.ExclusionMask
@@ -29,47 +33,21 @@ import kotlin.test.assertTrue
 class SessionSimulationTest {
     private val binary = File(System.getenv("STOCKFISH_PATH") ?: "/usr/games/stockfish")
 
-    /** Desenha a sobreposição como o BoardOverlayView faria e devolve a máscara correspondente. */
-    internal fun paintOverlay(frame: RgbFrame, board: BoardRect, st: OverlayState): ExclusionMask {
-        val sq = board.size / 8f
-        val segs = ArrayList<FloatArray>()
-        val rects = ArrayList<FloatArray>()
-        fun center(s: Int): Pair<Float, Float> {
-            val col = if (st.whiteAtBottom) Square.file(s) else 7 - Square.file(s)
-            val row = if (st.whiteAtBottom) 7 - Square.rank(s) else Square.rank(s)
-            return Pair(board.left + (col + 0.5f) * sq, board.top + (row + 0.5f) * sq)
-        }
-        fun blend(x: Int, y: Int, c: Int, a: Float) {
-            if (x !in 0 until frame.width || y !in 0 until frame.height) return
-            val o = frame.pixels[y * frame.width + x]
-            fun ch(sh: Int) = (((c shr sh) and 0xFF) * a + ((o shr sh) and 0xFF) * (1 - a)).toInt()
-            frame.pixels[y * frame.width + x] = Colors.rgb(ch(16), ch(8), ch(0))
-        }
-        fun distSeg(x: Float, y: Float, x1: Float, y1: Float, x2: Float, y2: Float): Pair<Float, Float> {
-            val dx = x2 - x1; val dy = y2 - y1
-            val t = (((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)).coerceIn(0f, 1f)
-            return Pair(hypot(x - (x1 + t * dx), y - (y1 + t * dy)), t)
-        }
-        st.advice?.arrows?.forEach { a ->
-            val (x1, y1) = center(a.from); val (x2, y2) = center(a.to)
-            val shape = ArrowShape.of(x1, y1, x2, y2, sq, a.rank == 0)
-            for (y in board.top until board.bottom) for (x in board.left until board.right) {
-                val (d1, _) = distSeg(x + 0.5f, y + 0.5f, shape.startX, shape.startY, shape.baseX, shape.baseY)
-                val (d2, t2) = distSeg(x + 0.5f, y + 0.5f, shape.baseX, shape.baseY, shape.tipX, shape.tipY)
-                // +1 px de anti-aliasing como no Android
-                if (d1 <= shape.shaftWidth / 2 + 1 || d2 <= shape.headHalfWidth * (1 - t2) + 1) blend(x, y, Colors.rgb(30, 170, 80), 0.78f)
-            }
-            segs += shape.maskSegments(sq * ArrowShape.MASK_MARGIN_FRACTION)
-        }
-        st.lastReview?.let { r ->
-            val (cx0, cy0) = center(r.move.to)
-            val rad = sq * 0.19f
-            val cx = cx0 + sq / 2 - rad * 0.7f; val cy = cy0 - sq / 2 + rad * 0.7f
-            for (y in (cy - rad).toInt()..(cy + rad).toInt()) for (x in (cx - rad).toInt()..(cx + rad).toInt())
-                if (hypot(x - cx, y - cy) <= rad) blend(x, y, r.classification.argb.toInt(), 1f)
-            rects += floatArrayOf(cx - rad, cy - rad, cx + rad, cy + rad)
-        }
-        return ShapeMask(rects, segs)
+    /**
+     * Desenha o overlay REAL (OverlayPainter, animado) por cima do quadro e devolve a máscara,
+     * exatamente como o app faz: o que o pintor devolve em `shapes` é o que a visão ignora.
+     */
+    internal fun paintOverlay(frame: RgbFrame, board: BoardRect, st: OverlayState, painter: OverlayPainter, nowMs: Long): ExclusionMask {
+        if (st.board == null) return ExclusionMask.NONE
+        val overlay = BufferedImage(frame.width, frame.height, BufferedImage.TYPE_INT_ARGB)
+        val g2 = overlay.createGraphics()
+        val res = painter.paint(Java2dGfx(g2, 1.4f), st, BoardGeom(board.left.toFloat(), board.top.toFloat(), board.size.toFloat(), st.whiteAtBottom), nowMs)
+        g2.dispose()
+        val base = BufferedImage(frame.width, frame.height, BufferedImage.TYPE_INT_RGB)
+        base.setRGB(0, 0, frame.width, frame.height, frame.pixels, 0, frame.width)
+        base.createGraphics().apply { drawImage(overlay, 0, 0, null); dispose() }
+        base.getRGB(0, 0, frame.width, frame.height, frame.pixels, 0, frame.width)
+        return ShapeMask(res.shapes.rects, res.shapes.segments, res.shapes.polygons)
     }
 
     /** Cobertura do tabuleiro num intervalo de quadros: menu escurecido do app ou a nossa gaveta. */
@@ -81,7 +59,23 @@ class SessionSimulationTest {
 
     @Test fun survivesOurDrawerOverBoard() = simulate(Cover.OUR_DRAWER)
 
-    private fun simulate(cover: Cover, seeds: List<Int> = listOf(7, 11, 23), movesPerGame: Int = 12) {
+    @Test fun neonGlowWithMaxedAnimationsKeepsTracking() = simulate(
+        Cover.NONE, seeds = listOf(7, 23),
+        style = StyleSettings().withTheme("neon").copy(
+            arrowThickness = 1.3f,
+            anim = AnimationConfig(speed = 2f, intensity = 1.6f, typewriter = true),
+        ),
+    )
+
+    @Test fun paperDashedWithDrawerKeepsTracking() = simulate(
+        Cover.OUR_DRAWER, seeds = listOf(11), style = StyleSettings().withTheme("paper"),
+    )
+
+    @Test fun staticModeKeepsTracking() = simulate(
+        Cover.NONE, seeds = listOf(7), style = StyleSettings().copy(anim = AnimationConfig(enabled = false)),
+    )
+
+    private fun simulate(cover: Cover, seeds: List<Int> = listOf(7, 11, 23), movesPerGame: Int = 12, style: StyleSettings = StyleSettings()) {
         assumeTrue(binary.canExecute(), "Stockfish não encontrado")
         for (seed in seeds) for (userIsWhite in listOf(false, true)) {
             val board = BoardRect(0, 300, 536)
@@ -93,6 +87,7 @@ class SessionSimulationTest {
                 log = { println("[sessão] $it") },
             )
             val rnd = Random(seed)
+            val painter = OverlayPainter(style)
             var truth = Position.start()
             var lastMove: Move? = null
             var waitingTicks = 0
@@ -106,7 +101,7 @@ class SessionSimulationTest {
                 val frame = FakeScreen.render(truth, width = 536, height = 1170, board = board, whiteBottom = userIsWhite, lastMove = lastMove)
                 val st = latest
                 // Como o app: sem tabuleiro detectado, o overlay não desenha nada.
-                var mask: ExclusionMask = if (st.board != null) paintOverlay(frame, board, st) else ExclusionMask.NONE
+                var mask: ExclusionMask = paintOverlay(frame, board, st, painter, tick * 120L)
                 // Entre os quadros 30 e 45 algo cobre o tabuleiro e o bot continua jogando.
                 val covered = cover != Cover.NONE && tick in 30..45
                 if (covered) {

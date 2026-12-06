@@ -1,12 +1,8 @@
 package dev.chessmentor.app.overlay
 
-import dev.chessmentor.core.session.EngineSource
-import dev.chessmentor.core.session.FeatureSettings
-import dev.chessmentor.core.session.OverlayState
-import dev.chessmentor.core.session.PlayerSide
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Color
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
@@ -19,6 +15,14 @@ import android.widget.TextView
 import dev.chessmentor.core.chess.Side
 import dev.chessmentor.core.hints.HintLevel
 import dev.chessmentor.core.review.MoveClass
+import dev.chessmentor.core.session.EngineSource
+import dev.chessmentor.core.session.FeatureSettings
+import dev.chessmentor.core.session.OverlayState
+import dev.chessmentor.core.session.PlayerSide
+import dev.chessmentor.core.style.ColorMath
+import dev.chessmentor.core.style.ColorSlot
+import dev.chessmentor.core.style.StyleSettings
+import dev.chessmentor.core.style.ThemePresets
 import java.util.Locale
 
 /** Ações da gaveta que não são opções. */
@@ -26,37 +30,63 @@ enum class DrawerAction { COPY_PGN, RECALIBRATE, TOGGLE_PAUSE, CLOSE_DRAWER, STO
 
 /**
  * Gaveta de opções aberta pelo botão flutuante. Cada recurso pode ser ligado/desligado;
- * o padrão fica a critério do jogador (salvo entre sessões).
+ * o padrão fica a critério do jogador (salvo entre sessões). As cores seguem o tema escolhido.
  */
 @SuppressLint("UseSwitchCompatOrMaterialCode", "SetTextI18n", "ViewConstructor")
 class DrawerView(
     context: Context,
     private var settings: FeatureSettings,
+    private var style: StyleSettings,
     private val onSettings: (FeatureSettings) -> Unit,
+    private val onStyle: (StyleSettings) -> Unit,
     private val onAction: (DrawerAction) -> Unit,
 ) : ScrollView(context) {
     private val d = resources.displayMetrics.density
-    private val column = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(14), dp(16), dp(16))
-    }
-    private val status = label("", 13f, Color.rgb(200, 200, 200))
-    private val summary = label("", 13f, Color.WHITE)
-    private val pauseButton: Button
+    private lateinit var column: LinearLayout
+    private lateinit var status: TextView
+    private lateinit var summary: TextView
+    private lateinit var pauseButton: Button
+    private var lastState = OverlayState()
 
-    init {
+    private val bg get() = style.color(ColorSlot.DRAWER_BG)
+    private val fg get() = style.color(ColorSlot.DRAWER_TEXT)
+    private val muted get() = style.color(ColorSlot.DRAWER_MUTED)
+    private val accent get() = style.color(ColorSlot.DRAWER_ACCENT)
+    private val buttonColor get() = style.color(ColorSlot.DRAWER_BUTTON)
+
+    init { build() }
+
+    /** Troca o estilo (cores) e reconstrói a gaveta preservando a rolagem. */
+    fun setStyle(s: StyleSettings) {
+        style = s
+        post {
+            val y = scrollY
+            build()
+            render(lastState)
+            scrollTo(0, y)
+        }
+    }
+
+    private fun build() {
+        removeAllViews()
         background = GradientDrawable().apply {
-            setColor(Color.argb(240, 33, 32, 30))
+            setColor(ColorMath.scaleAlpha(bg, 0.96f * style.overlayOpacity.coerceAtLeast(0.7f)))
             cornerRadius = 18 * d
         }
+        column = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+        }
+        status = label("", 13f, muted)
+        summary = label("", 13f, fg)
         addView(column)
 
         val header = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        header.addView(label("♞ Chess Mentor", 18f, Color.WHITE, bold = true), LinearLayout.LayoutParams(0, -2, 1f))
+        header.addView(label("♞ Chess Mentor", 18f, fg, bold = true), LinearLayout.LayoutParams(0, -2, 1f))
         header.addView(smallButton("✕") { onAction(DrawerAction.CLOSE_DRAWER) })
         column.addView(header)
         column.addView(status)
-        column.addView(label("A leitura do tabuleiro pausa enquanto esta gaveta está aberta.", 12f, Color.rgb(150, 150, 150)))
+        column.addView(label("A leitura do tabuleiro pausa enquanto esta gaveta está aberta.", 12f, muted))
         column.addView(summary)
 
         section("Análise em tempo real")
@@ -69,6 +99,14 @@ class DrawerView(
         section("Classificação de lances")
         switch("Classificar meus lances", { it.classifyMoves }) { s, v -> s.copy(classifyMoves = v) }
         switch("Classificar lances do bot também", { it.classifyOpponent }) { s, v -> s.copy(classifyOpponent = v) }
+
+        section("Estilo")
+        val ids = ThemePresets.ALL.map { it.id }
+        cycler("Tema", ids, { style.themeId }, { id -> ThemePresets.byId(id).let { "${it.emoji} ${it.name}" } }, styleMode = true) { _, id ->
+            settings
+        }
+        styleSwitch("Animações") { style.anim.enabled }
+        column.addView(label("Cores, setas e animações em detalhe: abra o app Chess Mentor › Estilo e animações.", 12f, muted))
 
         section("Engine")
         cycler("Fonte", EngineSource.entries, { it.engineSource }, { it.label }) { s, v -> s.copy(engineSource = v) }
@@ -88,7 +126,7 @@ class DrawerView(
             "Bots com estilo humano (Maia)",
         )) {
             column.addView(Switch(context).apply {
-                text = name; isEnabled = false; setTextColor(Color.GRAY); textSize = 14f
+                text = name; isEnabled = false; setTextColor(muted); textSize = 14f
                 setPadding(0, dp(4), 0, dp(4))
             })
         }
@@ -104,6 +142,7 @@ class DrawerView(
     }
 
     fun render(state: OverlayState) {
+        lastState = state
         status.text = state.status ?: if (state.board == null) "Procurando o tabuleiro…" else "Acompanhando a partida (${state.moveCount} lances)"
         pauseButton.text = if (state.paused) "Retomar" else "Pausar"
         val s = state.summary
@@ -128,37 +167,68 @@ class DrawerView(
     }
 
     private fun section(title: String) {
-        column.addView(label(title.uppercase(), 12f, Color.rgb(129, 182, 76), bold = true).apply {
+        column.addView(label(title.uppercase(), 12f, accent, bold = true).apply {
             setPadding(0, dp(14), 0, dp(4))
         })
+    }
+
+    private fun tint(sw: Switch) {
+        val on = accent
+        val off = muted
+        val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+        sw.thumbTintList = ColorStateList(states, intArrayOf(on, off))
+        sw.trackTintList = ColorStateList(states, intArrayOf(ColorMath.scaleAlpha(on, 0.45f), ColorMath.scaleAlpha(off, 0.35f)))
     }
 
     private fun switch(title: String, get: (FeatureSettings) -> Boolean, set: (FeatureSettings, Boolean) -> FeatureSettings) {
         column.addView(Switch(context).apply {
             text = title
             textSize = 14f
-            setTextColor(Color.WHITE)
+            setTextColor(fg)
             isChecked = get(settings)
+            tint(this)
             setPadding(0, dp(4), 0, dp(4))
             setOnCheckedChangeListener { _, v -> update { set(it, v) } }
         })
     }
 
+    private fun styleSwitch(title: String, get: () -> Boolean) {
+        column.addView(Switch(context).apply {
+            text = title
+            textSize = 14f
+            setTextColor(fg)
+            isChecked = get()
+            tint(this)
+            setPadding(0, dp(4), 0, dp(4))
+            setOnCheckedChangeListener { _, v -> onStyle(style.copy(anim = style.anim.copy(enabled = v))) }
+        })
+    }
+
+    /**
+     * Botão que alterna entre os [values]. Com [styleMode], o valor é o id do tema
+     * (a troca vai para [onStyle] em vez de [onSettings]).
+     */
     private fun <T> cycler(
         title: String,
         values: List<T>,
         get: (FeatureSettings) -> T,
         show: (T) -> String,
+        styleMode: Boolean = false,
         set: (FeatureSettings, T) -> FeatureSettings,
     ) {
         val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        row.addView(label(title, 14f, Color.WHITE), LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(label(title, 14f, fg), LinearLayout.LayoutParams(0, -2, 1f))
         val btn = smallButton(show(get(settings))) {}
         btn.setOnClickListener {
             val cur = values.indexOf(get(settings))
             val next = values[(cur + 1) % values.size]
-            update { set(it, next) }
-            btn.text = show(next)
+            if (styleMode) {
+                @Suppress("UNCHECKED_CAST")
+                onStyle(style.withTheme(next as String))
+            } else {
+                update { set(it, next) }
+                btn.text = show(next)
+            }
         }
         row.addView(btn)
         column.addView(row)
@@ -173,8 +243,8 @@ class DrawerView(
         text = t
         isAllCaps = false
         textSize = 13f
-        setTextColor(Color.WHITE)
-        background = GradientDrawable().apply { setColor(Color.rgb(69, 67, 64)); cornerRadius = 10 * d }
+        setTextColor(ColorMath.readableOn(buttonColor))
+        background = GradientDrawable().apply { setColor(buttonColor); cornerRadius = 10 * d }
         setPadding(dp(12), dp(6), dp(12), dp(6))
         minHeight = 0; minimumHeight = 0
         setOnClickListener { onClick() }

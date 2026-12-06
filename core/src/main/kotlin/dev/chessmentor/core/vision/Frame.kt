@@ -60,13 +60,30 @@ class ShapeMask(
     private val rects: List<FloatArray> = emptyList(),
     /** cada segmento: x1, y1, x2, y2, meia-espessura */
     private val segments: List<FloatArray> = emptyList(),
+    /** polígonos CONVEXOS: x1, y1, x2, y2, ... (qualquer sentido) */
+    private val polygons: List<FloatArray> = emptyList(),
 ) : ExclusionMask {
     override fun excluded(x: Int, y: Int): Boolean {
         val px = x.toFloat()
         val py = y.toFloat()
         for (r in rects) if (px >= r[0] && px <= r[2] && py >= r[1] && py <= r[3]) return true
         for (s in segments) if (distToSegment(px, py, s[0], s[1], s[2], s[3]) <= s[4]) return true
+        for (poly in polygons) if (insideConvex(px, py, poly)) return true
         return false
+    }
+
+    private fun insideConvex(px: Float, py: Float, v: FloatArray): Boolean {
+        val n = v.size / 2
+        var pos = false
+        var neg = false
+        for (i in 0 until n) {
+            val x1 = v[2 * i]; val y1 = v[2 * i + 1]
+            val x2 = v[2 * ((i + 1) % n)]; val y2 = v[2 * ((i + 1) % n) + 1]
+            val cross = (x2 - x1) * (py - y1) - (y2 - y1) * (px - x1)
+            if (cross > 0f) pos = true else if (cross < 0f) neg = true
+            if (pos && neg) return false
+        }
+        return true
     }
 
     private fun distToSegment(px: Float, py: Float, x1: Float, y1: Float, x2: Float, y2: Float): Float {
@@ -77,5 +94,5 @@ class ShapeMask(
         return hypot(px - (x1 + t * dx), py - (y1 + t * dy))
     }
 
-    val isEmpty: Boolean get() = rects.isEmpty() && segments.isEmpty()
+    val isEmpty: Boolean get() = rects.isEmpty() && segments.isEmpty() && polygons.isEmpty()
 }

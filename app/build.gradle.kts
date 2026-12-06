@@ -11,8 +11,8 @@ android {
         applicationId = "dev.chessmentor.app"
         minSdk = 29
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
         // O Stockfish oficial para Android é ARM 64 bits.
         ndk { abiFilters += listOf("arm64-v8a") }
     }

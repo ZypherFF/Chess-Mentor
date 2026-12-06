@@ -29,6 +29,10 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".StyleActivity"
+            android:exported="false" />
+
         <service
             android:name=".MentorService"
             android:exported="false"

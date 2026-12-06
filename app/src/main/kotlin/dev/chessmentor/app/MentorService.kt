@@ -40,6 +40,7 @@ class MentorService : Service() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var store: SettingsStore
     private lateinit var settings: FeatureSettings
+    private lateinit var styleStore: StyleStore
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
@@ -71,6 +72,7 @@ class MentorService : Service() {
         startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         store = SettingsStore(this)
         settings = store.load()
+        styleStore = StyleStore(this)
 
         val mpm = getSystemService(MediaProjectionManager::class.java)
         val proj = mpm.getMediaProjection(code, data) ?: run { stopSelf(); return START_NOT_STICKY }
@@ -79,7 +81,7 @@ class MentorService : Service() {
             override fun onStop() { main.post { stopSelf() } }
         }, main)
 
-        val ov = OverlayController(this, settings, ::onSettingsChanged, ::onDrawerAction) { open ->
+        val ov = OverlayController(this, settings, styleStore.load(), ::onSettingsChanged, { styleStore.save(it) }, ::onDrawerAction) { open ->
             pipeline?.uiCoveringBoard = open
         }
         overlay = ov
@@ -90,6 +92,7 @@ class MentorService : Service() {
             log = { Log.i("ChessMentor", it) },
         )
         ov.show()
+        styleListener = { st -> main.post { overlay?.applyStyle(st) } }
         startCapture(proj)
         running = true
         return START_NOT_STICKY
@@ -190,6 +193,7 @@ class MentorService : Service() {
 
     override fun onDestroy() {
         running = false
+        styleListener = null
         vision.removeCallbacksAndMessages(null)
         pipeline?.shutdown()
         overlay?.hide()
@@ -229,6 +233,11 @@ class MentorService : Service() {
 
         @Volatile var running = false
             private set
+
+        /** Preenchido enquanto o serviço roda: a tela de estilo usa para aplicar mudanças ao vivo. */
+        @Volatile private var styleListener: ((dev.chessmentor.core.style.StyleSettings) -> Unit)? = null
+
+        fun pushStyle(s: dev.chessmentor.core.style.StyleSettings) { styleListener?.invoke(s) }
 
         fun start(context: Context, resultCode: Int, data: Intent) {
             val i = Intent(context, MentorService::class.java)
