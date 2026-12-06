@@ -38,6 +38,7 @@
         <a class="nav-link" href="#recursos">Recursos</a>
         <a class="nav-link" href="#estilo">Estilo</a>
         <a class="nav-link" href="#como">Como funciona</a>
+        <a class="nav-link" href="#pc">Versão PC</a>
         <a class="nav-link" href="#faq">Dúvidas</a>
       </div>
       <a class="btn btn-primary btn-sm ml-auto whitespace-nowrap md:ml-0" href="https://github.com/ZypherFF/Chess-Mentor/releases/latest" target="_blank" rel="noopener" data-magnet>
@@ -55,7 +56,7 @@
         <div>
           <span data-hero="eyebrow" class="inline-flex items-center gap-2 rounded-full border border-line bg-white py-[7px] pl-2 pr-3.5 text-[13px] text-ink-2 shadow-soft">
             <span class="grid h-[22px] w-[22px] place-items-center rounded-full bg-[#E8FBF4]"><i class="h-2 w-2 rounded-full bg-mint" style="animation:ping 2s infinite;box-shadow:0 0 0 0 rgb(47 209 165/.6)"></i></span>
-            Stockfish no seu bolso · Android
+            Stockfish no seu bolso · Android e PC
           </span>
           <h1 id="heroTitle" class="mb-5 mt-6 font-display text-[clamp(2.7rem,6.4vw,5rem)] font-extrabold leading-[1.02] tracking-[-0.045em]">
             Chess Mentor, o seu coach para <span data-grad>partidas acirradas.</span>
@@ -253,6 +254,46 @@
       </div>
     </section>
 
+    <!-- ============ VERSÃO PC ============ -->
+    <section id="pc" class="pb-24">
+      <div class="mx-auto w-[min(1160px,92vw)]">
+        <div class="card grid items-center gap-10 !p-10 max-sm:!p-6 md:grid-cols-[1fr_1.05fr]" data-reveal data-spot>
+          <div>
+            <div class="text-[13px] font-bold uppercase tracking-[.14em] text-violet">Novo · Versão PC</div>
+            <h2 class="mb-4 mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]">Também no <span data-grad>computador.</span></h2>
+            <p class="text-lg text-ink-2">O <b class="text-ink">Chess Mentor PC</b> é uma extensão para Chrome e Edge que lê o tabuleiro direto da página do Chess.com e roda o Stockfish dentro do navegador. Mesma gaveta, mesmos temas, mesmas animações.</p>
+            <ul class="mt-5 grid gap-2 text-[15px] text-ink-2">
+              <li>🔁 O código de estilo <code class="rounded-md bg-[#F1EEFF] px-1.5 py-0.5 text-[13px] text-ink">CM1|…</code> funciona nos dois: copie no celular, cole no PC.</li>
+              <li>🖥️ Windows, macOS e Linux · Chrome ou Edge 116+</li>
+              <li>🛡️ Só funciona contra bots e no tabuleiro de análise: em partidas contra pessoas, fica pausado.</li>
+            </ul>
+            <div class="mt-7 flex flex-wrap gap-3">
+              <a class="btn btn-primary" href="https://github.com/ZypherFF/Chess-Mentor-PC/releases/latest" target="_blank" rel="noopener" data-magnet><span class="glyph text-lg">♞</span><span>Baixar Chess Mentor PC</span></a>
+              <a class="btn btn-ghost" href="https://github.com/ZypherFF/Chess-Mentor-PC" target="_blank" rel="noopener" data-magnet>Ver no GitHub →</a>
+            </div>
+          </div>
+          <div class="pc-window" aria-hidden="true">
+            <div class="pc-bar"><i></i><i></i><i></i><span>chess.com/play/computer</span></div>
+            <div class="pc-body">
+              <div class="pc-board">
+                <div class="mini-board"><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i></div>
+                <svg viewBox="0 0 400 400"><line class="ln" x1="70" y1="330" x2="300" y2="110" stroke="#1EAA50" stroke-width="30" pathLength="1" stroke-dasharray="1"/><polygon points="345,65 260,105 305,150" fill="#1EAA50"/></svg>
+                <span class="pc-badge">!!</span>
+              </div>
+              <div class="pc-drawer">
+                <b>♞ Chess Mentor</b>
+                <span>Barra de avaliação <em class="on"></em></span>
+                <span>Setas de melhores lances <em class="on"></em></span>
+                <span>Alertas de ameaça <em class="on"></em></span>
+                <span>Tema <small>⚡ Neon Cyber</small></span>
+              </div>
+              <div class="pc-fab glyph">♞</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ FAQ ============ -->
     <section id="faq" class="pb-24 pt-4">
       <div class="mx-auto w-[min(820px,92vw)]">
@@ -262,6 +303,7 @@
         </div>
         <div class="grid gap-3">
           <details class="faq" data-reveal><summary>Preciso de root ou de computador?</summary><p>Não. O Mentor usa a captura de tela do próprio Android e a permissão de sobreposição. Tudo roda no celular.</p></details>
+          <details class="faq" data-reveal><summary>Tem versão para computador?</summary><p>Tem: o <a class="font-semibold text-violet underline underline-offset-4" href="https://github.com/ZypherFF/Chess-Mentor-PC" target="_blank" rel="noopener">Chess Mentor PC</a>, uma extensão para Chrome e Edge com os mesmos recursos e temas. O código de estilo <code>CM1|…</code> funciona nos dois.</p></details>
           <details class="faq" data-reveal><summary>Funciona sem internet?</summary><p>Sim. O Stockfish vem embutido no app. A engine remota é opcional e só é usada se você escolher.</p></details>
           <details class="faq" data-reveal><summary>Posso usar em partidas contra pessoas?</summary><p>Não deveria. O <a class="font-semibold text-violet underline underline-offset-4" href="https://www.chess.com/legal/fair-play" target="_blank" rel="noopener">regulamento de fair play do Chess.com</a> proíbe o uso de engines durante partidas. O projeto existe para treinar contra bots e estudar as suas próprias partidas.</p></details>
           <details class="faq" data-reveal><summary>É gratuito? Posso ver o código?</summary><p>É gratuito e o código está aberto no <a class="font-semibold text-violet underline underline-offset-4" href="https://github.com/ZypherFF/Chess-Mentor" target="_blank" rel="noopener">GitHub</a>. O app inclui o Stockfish, licenciado sob GPLv3.</p></details>
@@ -292,6 +334,7 @@
       <nav class="flex flex-wrap gap-x-5 gap-y-1" aria-label="Rodapé">
         <a class="hover:text-ink" href="https://github.com/ZypherFF/Chess-Mentor" target="_blank" rel="noopener">GitHub</a>
         <a class="hover:text-ink" href="https://github.com/ZypherFF/Chess-Mentor/releases" target="_blank" rel="noopener">Releases</a>
+        <a class="hover:text-ink" href="https://github.com/ZypherFF/Chess-Mentor-PC" target="_blank" rel="noopener">Chess Mentor PC</a>
         <a class="hover:text-ink" href="https://github.com/ZypherFF/Chess-Mentor/blob/main/README.pt-BR.md" target="_blank" rel="noopener">Documentação (pt-BR)</a>
         <a class="hover:text-ink" href="https://github.com/ZypherFF/Chess-Mentor/blob/main/README.md" target="_blank" rel="noopener">Documentation (EN)</a>
       </nav>

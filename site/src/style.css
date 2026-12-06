@@ -216,3 +216,23 @@ details.faq p { margin-top: 0.8rem; color: var(--color-ink-2); }
 .nav-link { position: relative; padding: 4px 0; }
 .nav-link::after { content: ""; position: absolute; left: 0; right: 0; bottom: -2px; height: 2px; border-radius: 2px; background: var(--grad); transform: scaleX(0); transform-origin: left; transition: transform 0.35s var(--ease-expo); }
 .nav-link:hover::after { transform: scaleX(1); }
+
+/* ===== Versão PC: janela de navegador ilustrativa ===== */
+.pc-window { border-radius: 18px; overflow: hidden; border: 1px solid var(--color-line); box-shadow: var(--shadow-soft); background: #fff; }
+.pc-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; background: #f4f3fa; border-bottom: 1px solid var(--color-line); }
+.pc-bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; } .pc-bar i:nth-child(2) { background: #febc2e; } .pc-bar i:nth-child(3) { background: #28c840; }
+.pc-bar span { margin-left: 10px; flex: 1; font-size: 12px; color: var(--color-ink-3); background: #fff; border-radius: 8px; padding: 4px 10px; }
+.pc-body { position: relative; height: 270px; background: #302e2b; display: flex; gap: 16px; padding: 20px; }
+.pc-board { position: relative; height: 100%; aspect-ratio: 1; }
+.pc-board .mini-board { inset: 0; }
+.pc-board svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.card:hover .pc-board .ln { animation: draw 0.8s var(--ease-expo) both; }
+.pc-badge { position: absolute; right: 18%; top: 14%; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #26c2a3; color: #fff; font-weight: 900; font-size: 13px; box-shadow: 0 4px 10px -4px rgb(0 0 0 / 0.5); }
+.pc-drawer { flex: 1; min-width: 0; background: #0b0820; color: #eae6ff; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 9px; font-size: 12.5px; }
+.pc-drawer b { font-size: 14px; margin-bottom: 2px; }
+.pc-drawer span { display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; overflow: hidden; }
+.pc-drawer em { flex: none; width: 28px; height: 16px; border-radius: 999px; background: #ff2fd6; position: relative; }
+.pc-drawer em::after { content: ""; position: absolute; top: 3px; right: 3px; width: 10px; height: 10px; border-radius: 50%; background: #0b0820; }
+.pc-drawer small { background: #241d48; border-radius: 8px; padding: 3px 7px; font-size: 11.5px; }
+.pc-fab { position: absolute; right: 14px; bottom: 14px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 20px; background: var(--grad); box-shadow: 0 6px 16px -6px rgb(124 92 255 / 0.8); }
+@media (max-width: 520px) { .pc-drawer { display: none; } }

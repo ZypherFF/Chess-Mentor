@@ -4,6 +4,8 @@
 
 🇺🇸 [Read in English](README.md)
 
+> 💻 **No computador?** Use o **[Chess Mentor PC](https://github.com/ZypherFF/Chess-Mentor-PC)**, a extensão para Chrome/Edge com os mesmos recursos, temas e código de estilo.
+
 - 🏹 Setas com até 3 melhores lances
 - 🎯 Alertas de peças penduradas e de capturas grátis
 - 🏅 Selo com a nota de cada lance
@@ -37,9 +39,15 @@
 | Launcher › **Estilo e animações** | Escolher tema, estilo de seta, cores e animações. A prévia mostra o resultado ao vivo. |
 | Botão **♞** (arrastável) | Abre e fecha a gaveta de opções. |
 | Gaveta | Liga/desliga cada recurso, copia o PGN, recalibra, pausa ou encerra o Mentor. |
-| Código de estilo | Em Estilo › Temas, copie o código `CM1|…` para levar seu visual a outro aparelho. |
+| Código de estilo | Em Estilo › Temas, copie o código `CM1|…` para levar seu visual a outro aparelho ou ao [Chess Mentor PC](https://github.com/ZypherFF/Chess-Mentor-PC). |
 
 A leitura do tabuleiro pausa enquanto a gaveta está aberta, para o menu não ser confundido com o tabuleiro.
+
+## Versão PC
+
+O **[Chess Mentor PC](https://github.com/ZypherFF/Chess-Mentor-PC)** leva o Mentor para o computador como uma extensão para Chrome/Edge. Ele lê o tabuleiro direto da página do Chess.com (sem captura de tela) e roda o Stockfish dentro do navegador. Tem a mesma gaveta, os mesmos temas, animações e idiomas, e o código de estilo `CM1|…` funciona nos dois: copie o seu visual no celular e cole no computador, ou o contrário.
+
+Assim como este app, ele é feito para partidas contra bots e para o tabuleiro de análise: só funciona em `chess.com/play/computer` e `chess.com/analysis` e fica pausado em qualquer outro lugar.
 
 ## Compilar a partir do código
 

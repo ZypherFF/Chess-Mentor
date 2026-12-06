@@ -4,6 +4,8 @@
 
 🇧🇷 [Leia em português](README.pt-BR.md)
 
+> 💻 **On a computer?** Use **[Chess Mentor PC](https://github.com/ZypherFF/Chess-Mentor-PC)**, the Chrome/Edge extension with the same features, themes, and style code.
+
 - 🏹 Arrows for up to 3 best moves
 - 🎯 Alerts for hanging pieces and free captures
 - 🏅 A badge with the rating of each move
@@ -37,9 +39,15 @@
 | Launcher › **Style and animations** | Choose a theme, arrow style, colors, and animations. The preview shows the result live. |
 | **♞** button (draggable) | Opens and closes the options drawer. |
 | Drawer | Turns each feature on or off, copies the PGN, recalibrates, pauses, or stops Mentor. |
-| Style code | In Style › Themes, copy the `CM1|…` code to bring your look to another device. |
+| Style code | In Style › Themes, copy the `CM1|…` code to bring your look to another device or to [Chess Mentor PC](https://github.com/ZypherFF/Chess-Mentor-PC). |
 
 Board reading pauses while the drawer is open, so the menu is not mistaken for the board.
+
+## PC version
+
+**[Chess Mentor PC](https://github.com/ZypherFF/Chess-Mentor-PC)** brings Mentor to the computer as a Chrome/Edge extension. It reads the board straight from the Chess.com page (no screen capture) and runs Stockfish inside the browser. It has the same drawer, themes, animations, and languages, and the `CM1|…` style code works in both: copy your look on the phone and paste it on the computer, or the other way around.
+
+Like this app, it is meant for bot games and the analysis board: it only works on `chess.com/play/computer` and `chess.com/analysis` and stays paused everywhere else.
 
 ## Build from source
 
