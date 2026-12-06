@@ -17,6 +17,33 @@ data class ArrowShape(
     val shaftWidth: Float,
     val headHalfWidth: Float,
 ) {
+    /**
+     * Polígonos orientados (haste + ponta) que cobrem a seta com [margin] de folga.
+     * Bem mais justos que segmentos redondos: não invadem o centro da casa de destino.
+     * [headExtra] alarga a ponta (brilho, mola de entrada).
+     */
+    fun maskPolygons(margin: Float, shaftExtra: Float = 0f, headExtra: Float = 0f): List<FloatArray> {
+        val dx = tipX - startX; val dy = tipY - startY
+        val len = kotlin.math.hypot(dx, dy).coerceAtLeast(1f)
+        val ux = dx / len; val uy = dy / len
+        val px = -uy; val py = ux
+        val sw = shaftWidth / 2 + margin + shaftExtra
+        val hw = headHalfWidth + margin + headExtra
+        val hm = margin + headExtra
+        val shaft = floatArrayOf(
+            startX - ux * margin + px * sw, startY - uy * margin + py * sw,
+            baseX + ux * margin + px * sw, baseY + uy * margin + py * sw,
+            baseX + ux * margin - px * sw, baseY + uy * margin - py * sw,
+            startX - ux * margin - px * sw, startY - uy * margin - py * sw,
+        )
+        val head = floatArrayOf(
+            tipX + ux * hm * 2f, tipY + uy * hm * 2f,
+            baseX - ux * hm + px * hw, baseY - uy * hm + py * hw,
+            baseX - ux * hm - px * hw, baseY - uy * hm - py * hw,
+        )
+        return listOf(shaft, head)
+    }
+
     /** Segmentos (x1, y1, x2, y2, meia-espessura) que cobrem a seta, com folga para anti-aliasing. */
     fun maskSegments(margin: Float): List<FloatArray> = listOf(
         floatArrayOf(startX, startY, baseX, baseY, shaftWidth / 2 + margin),
@@ -28,7 +55,7 @@ data class ArrowShape(
          * [x1],[y1] / [x2],[y2]: centros das casas de origem e destino; [square]: lado da casa.
          * [primary]: a seta do melhor lance é um pouco mais grossa.
          */
-        fun of(x1: Float, y1: Float, x2: Float, y2: Float, square: Float, primary: Boolean): ArrowShape {
+        fun of(x1: Float, y1: Float, x2: Float, y2: Float, square: Float, primary: Boolean, thickness: Float = 1f): ArrowShape {
             val len = hypot(x2 - x1, y2 - y1).coerceAtLeast(1f)
             val ux = (x2 - x1) / len
             val uy = (y2 - y1) / len
@@ -44,8 +71,8 @@ data class ArrowShape(
             val by = ty - uy * head
             return ArrowShape(
                 sx, sy, bx, by, tx, ty,
-                shaftWidth = square * (if (primary) 0.11f else 0.08f),
-                headHalfWidth = square * (if (primary) 0.16f else 0.13f),
+                shaftWidth = square * (if (primary) 0.11f else 0.08f) * thickness,
+                headHalfWidth = square * (if (primary) 0.16f else 0.13f) * thickness,
             )
         }
 

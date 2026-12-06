@@ -1,17 +1,16 @@
 package dev.chessmentor.app.overlay
 
-import dev.chessmentor.core.session.FeatureSettings
-import dev.chessmentor.core.session.OverlayState
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.RectF
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
-import android.widget.TextView
+import android.view.animation.DecelerateInterpolator
+import dev.chessmentor.core.session.FeatureSettings
+import dev.chessmentor.core.session.OverlayState
+import dev.chessmentor.core.style.StyleSettings
 import dev.chessmentor.core.vision.ExclusionMask
 import dev.chessmentor.core.vision.ShapeMask
 import kotlin.math.abs
@@ -21,11 +20,14 @@ import kotlin.math.abs
  *  - camada do tabuleiro (tela inteira, não recebe toques);
  *  - botão flutuante arrastável (♞) que abre/fecha a gaveta de opções;
  *  - gaveta de opções.
+ * Tudo segue o [StyleSettings] (tema, cores, animações).
  */
 class OverlayController(
     private val context: Context,
     settings: FeatureSettings,
+    private var style: StyleSettings,
     private val onSettings: (FeatureSettings) -> Unit,
+    private val onStyle: (StyleSettings) -> Unit,
     private val onAction: (DrawerAction) -> Unit,
     /** Avisado quando a gaveta abre/fecha: a leitura do tabuleiro pausa enquanto ela o cobre. */
     private val onDrawerVisible: (Boolean) -> Unit = {},
@@ -33,48 +35,52 @@ class OverlayController(
     private val wm = context.getSystemService(WindowManager::class.java)
     private val d = context.resources.displayMetrics.density
 
-    private val boardView = BoardOverlayView(context).apply { enabledEvalBar = settings.evalBar }
+    private val boardView = BoardOverlayView(context).apply { showEvalBar = settings.evalBar; setStyle(style) }
     private val boardParams = params(
         WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
         WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
             WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
     )
 
-    private val bubble = TextView(context).apply {
-        text = "♞"
-        textSize = 24f
-        gravity = Gravity.CENTER
-        setTextColor(Color.WHITE)
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(Color.rgb(129, 182, 76))
-            setStroke((2 * d).toInt(), Color.WHITE)
-        }
-        elevation = 8 * d
-    }
-    private val bubbleSize = (52 * d).toInt()
+    private val bubble = BubbleView(context).apply { setStyle(style) }
+    private val bubbleSize = bubble.windowSize
     private val bubbleParams = params(
         bubbleSize, bubbleSize,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
     ).apply {
         gravity = Gravity.TOP or Gravity.START
-        x = context.resources.displayMetrics.widthPixels - bubbleSize - (8 * d).toInt()
+        x = context.resources.displayMetrics.widthPixels - bubbleSize - (4 * d).toInt()
         y = (context.resources.displayMetrics.heightPixels * 0.12f).toInt()
     }
 
-    private val drawer = DrawerView(context, settings, { s ->
-        boardView.enabledEvalBar = s.evalBar
-        onSettings(s)
-    }, onAction)
+    private var drawer = newDrawer(settings)
     private val drawerParams = params(
         (context.resources.displayMetrics.widthPixels * 0.92f).toInt(),
         (context.resources.displayMetrics.heightPixels * 0.62f).toInt(),
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
     ).apply { gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL; y = (16 * d).toInt() }
 
+    private var features = settings
     @Volatile private var drawerOpen = false
+    /** A janela da gaveta existe (aberta ou ainda saindo). */
+    private var drawerAttached = false
     @Volatile private var drawerRect: RectF? = null
+    private var lastState = OverlayState()
     private var shown = false
+
+    private fun newDrawer(s: FeatureSettings) = DrawerView(context, s, style, { f ->
+        features = f
+        boardView.showEvalBar = f.evalBar
+        onSettings(f)
+    }, { st -> applyStyle(st); onStyle(st) }, onAction)
+
+    /** Aplica um estilo novo a todas as janelas (também chamado pela gaveta). */
+    fun applyStyle(s: StyleSettings) {
+        style = s
+        boardView.setStyle(s)
+        bubble.setStyle(s)
+        drawer.setStyle(s)
+    }
 
     @SuppressLint("ClickableViewAccessibility")
     fun show() {
@@ -104,27 +110,53 @@ class OverlayController(
     }
 
     fun toggleDrawer() {
-        if (drawerOpen) closeDrawer() else {
+        if (drawerOpen) closeDrawer() else openDrawer()
+    }
+
+    private fun openDrawer() {
+        drawerOpen = true
+        onDrawerVisible(true)
+        val slide = style.anim.enabled && style.anim.drawerSlide
+        drawer.animate().cancel()
+        if (!drawerAttached) {
+            drawer.translationY = if (slide) drawerParams.height * 0.35f else 0f
+            drawer.alpha = if (slide) 0f else 1f
             wm.addView(drawer, drawerParams)
-            drawerOpen = true
-            onDrawerVisible(true)
-            drawer.post {
-                val loc = IntArray(2)
-                drawer.getLocationOnScreen(loc)
-                drawerRect = RectF(loc[0].toFloat(), loc[1].toFloat(), (loc[0] + drawer.width).toFloat(), (loc[1] + drawer.height).toFloat())
-            }
+            drawerAttached = true
         }
+        drawer.render(lastState)
+        // Máscara conservadora desde já: a gaveta ocupa a janela inteira, mesmo durante a animação.
+        val m = context.resources.displayMetrics
+        drawerRect = RectF(
+            (m.widthPixels - drawerParams.width) / 2f, (m.heightPixels - drawerParams.height - drawerParams.y).toFloat(),
+            (m.widthPixels + drawerParams.width) / 2f, (m.heightPixels - drawerParams.y).toFloat(),
+        )
+        if (slide) drawer.animate().translationY(0f).alpha(1f).setDuration((260 / style.anim.speed).toLong())
+            .setInterpolator(DecelerateInterpolator(1.6f)).start()
+        else { drawer.translationY = 0f; drawer.alpha = 1f }
     }
 
     fun closeDrawer() {
         if (!drawerOpen) return
-        wm.removeView(drawer)
         drawerOpen = false
-        drawerRect = null
-        onDrawerVisible(false)
+        val finish = {
+            if (!drawerOpen && drawerAttached) {
+                runCatching { wm.removeView(drawer) }
+                drawerAttached = false
+                drawerRect = null
+                onDrawerVisible(false)
+            }
+        }
+        drawer.animate().cancel()
+        if (style.anim.enabled && style.anim.drawerSlide) {
+            drawer.animate().translationY(drawerParams.height * 0.35f).alpha(0f)
+                .setDuration((200 / style.anim.speed).toLong()).setInterpolator(DecelerateInterpolator())
+                .withEndAction(finish).start()
+        } else finish()
     }
 
     fun render(state: OverlayState, captureScale: Float) {
+        lastState = state
         boardView.update(state, captureScale)
         val loc = IntArray(2)
         boardView.getLocationOnScreen(loc)
@@ -139,18 +171,25 @@ class OverlayController(
      */
     fun mask(captureScale: Float): ExclusionMask {
         val shapes = boardView.shapes
-        val rects = ArrayList<FloatArray>()
         val loc = boardOrigin
-        fun add(r: RectF, ox: Float = 0f, oy: Float = 0f) {
-            rects += floatArrayOf((r.left + ox) * captureScale, (r.top + oy) * captureScale, (r.right + ox) * captureScale, (r.bottom + oy) * captureScale)
+        val ox = loc[0]; val oy = loc[1]
+        val rects = ArrayList<FloatArray>()
+        for (r in shapes.rects) {
+            rects += floatArrayOf((r[0] + ox) * captureScale, (r[1] + oy) * captureScale, (r[2] + ox) * captureScale, (r[3] + oy) * captureScale)
         }
-        shapes.rects.forEach { add(it, loc[0], loc[1]) }
-        add(RectF(bubbleParams.x.toFloat(), bubbleParams.y.toFloat(), (bubbleParams.x + bubbleSize).toFloat(), (bubbleParams.y + bubbleSize).toFloat()))
-        drawerRect?.let { add(it) }
+        // O botão ♞ inteiro (inclui o anel que respira).
+        rects += floatArrayOf(
+            bubbleParams.x * captureScale, bubbleParams.y * captureScale,
+            (bubbleParams.x + bubbleSize) * captureScale, (bubbleParams.y + bubbleSize) * captureScale,
+        )
+        drawerRect?.let { rects += floatArrayOf(it.left * captureScale, it.top * captureScale, it.right * captureScale, it.bottom * captureScale) }
         val segs = shapes.segments.map { s ->
-            floatArrayOf((s[0] + loc[0]) * captureScale, (s[1] + loc[1]) * captureScale, (s[2] + loc[0]) * captureScale, (s[3] + loc[1]) * captureScale, s[4] * captureScale)
+            floatArrayOf((s[0] + ox) * captureScale, (s[1] + oy) * captureScale, (s[2] + ox) * captureScale, (s[3] + oy) * captureScale, s[4] * captureScale)
         }
-        val m = ShapeMask(rects, segs)
+        val polys = shapes.polygons.map { p ->
+            FloatArray(p.size) { i -> (p[i] + if (i % 2 == 0) ox else oy) * captureScale }
+        }
+        val m = ShapeMask(rects, segs, polys)
         return if (m.isEmpty) ExclusionMask.NONE else m
     }
 
@@ -159,7 +198,11 @@ class OverlayController(
 
     fun hide() {
         if (!shown) return
-        closeDrawer()
+        drawer.animate().cancel()
+        if (drawerAttached) runCatching { wm.removeView(drawer) }
+        drawerAttached = false
+        drawerOpen = false
+        drawerRect = null
         runCatching { wm.removeView(bubble) }
         runCatching { wm.removeView(boardView) }
         shown = false

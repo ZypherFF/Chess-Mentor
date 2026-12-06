@@ -7,13 +7,14 @@ Plano completo e status: [PLANO.md](PLANO.md).
 
 ## Instalar
 
-1. Copie `dist/ChessMentor-0.2.0.apk` para o celular (Android 10+, ARM 64 bits).
+1. Copie `dist/ChessMentor-0.3.0.apk` para o celular (Android 10+, ARM 64 bits).
 2. Abra o arquivo e permita "instalar apps desconhecidos" para o app que abriu o APK.
 3. Abra o **Chess Mentor**:
    - toque em **Permitir sobreposição a outros apps** e ative;
    - toque em **Iniciar e abrir o Chess.com**; quando o Android perguntar, escolha **Tela inteira**.
 4. No Chess.com, comece uma partida contra um bot. Na posição inicial o Mentor calibra sozinho.
-5. Toque no botão verde ♞ para abrir a gaveta de opções.
+5. Toque no botão ♞ para abrir a gaveta de opções.
+6. Para mudar o visual, abra **Personalizar temas, cores e animações** no launcher (antes ou depois de iniciar; com o Mentor ligado, as mudanças valem na hora).
 
 ## Compilar
 
@@ -35,6 +36,8 @@ O teste de integração com o Stockfish roda se houver um Stockfish instalado
   - `hints/` treinador: níveis de dica, ameaças, mensagens
   - `vision/` localizar tabuleiro e ler casas
   - `tracker/` dedução de lances a partir da ocupação
+  - `style/` temas, cores personalizáveis, animações, código compartilhável "CM1|…"
+  - `render/` desenho do overlay (setas, selos, alertas) independente de Android, testável
 - `app/` — Android: launcher, serviço de captura, pipeline, overlay e gaveta.
 
 ## Licença

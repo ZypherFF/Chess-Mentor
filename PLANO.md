@@ -37,6 +37,7 @@ Overlay para o app do Chess.com (Android) com análise do Stockfish em tempo rea
 | 5 | Rastreio de partida por lances legais (inclui 2 lances entre quadros, promoções ambíguas, nova partida) | ✅ feito |
 | 6 | Launcher + serviço de captura + overlay + gaveta de opções | ✅ feito (APK compila) |
 | 7 | Teste no aparelho real e ajuste da visão com prints reais do Chess.com | ✅ v0.2 (ver abaixo) |
+| 7b | **Estilo e animações** (v0.3): 11 temas, 20 cores editáveis, setas/selos, animações | ✅ feito (testado em renders; falta validar no aparelho) |
 | 8 | Persistência das partidas (Room) e tela de revisão pós-jogo | planejado |
 | 9 | Itens "Em breve" da gaveta (abaixo) | planejado |
 
@@ -105,3 +106,12 @@ o app real. Para ajustar:
 
 Riscos conhecidos: tema de peças muito diferente do padrão, tabuleiro em modo paisagem/tablet,
 e captura bloqueada se o app marcar a tela como segura (aparece preta).
+
+## v0.3 — Estilo e animações
+
+Tela **Estilo e animações** no launcher (com prévia ao vivo que usa o mesmo desenhista do overlay):
+
+- **Temas:** Clássico, Meia-noite, Neon, Floresta, Pôr do sol, Gelo, Alto contraste, Papel, Sakura, Tinta, Lava; estilo de seta (sólida, cometa, brilho, tracejada), paleta dos selos, espessura/opacidade/tamanho do texto.
+- **Cores:** 20 pontos editáveis (setas, barra de avaliação, mensagens, alertas, selos, botão ♞, gaveta) com seletor HSV/hex/transparência; código "CM1|…" para copiar/colar.
+- **Animações:** seta cresce/surge, pulso do melhor lance, zoom na peça pendurada, pulso na captura grátis, selo salta/treme, estrelinhas em lance brilhante, barra de avaliação suave, mensagem deslizando/digitada, botão ♞ respirando, gaveta deslizando; velocidade e intensidade.
+- **Regra de ouro:** nada do que o overlay desenha pode atrapalhar a leitura do tabuleiro. O desenhista devolve a máscara exata de cada quadro; testes garantem que todo pixel pintado está na máscara e que o centro das casas continua livre.
