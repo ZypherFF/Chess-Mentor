@@ -1,6 +1,5 @@
-package dev.chessmentor.app
+package dev.chessmentor.core.session
 
-import android.util.Log
 import dev.chessmentor.core.chess.Game
 import dev.chessmentor.core.chess.Side
 import dev.chessmentor.core.engine.Analysis
@@ -16,6 +15,8 @@ import dev.chessmentor.core.review.MoveReview
 import dev.chessmentor.core.tracker.PositionTracker
 import dev.chessmentor.core.tracker.Stabilizer
 import dev.chessmentor.core.tracker.TrackResult
+import dev.chessmentor.core.vision.BoardCheck
+import dev.chessmentor.core.vision.BoardObservation
 import dev.chessmentor.core.vision.BoardLocator
 import dev.chessmentor.core.vision.BoardReader
 import dev.chessmentor.core.vision.BoardRect
@@ -44,10 +45,11 @@ data class OverlayState(
  * Recebe quadros da tela (thread de visão) e mantém o estado da partida.
  * A engine roda numa thread própria; só a posição mais recente importa.
  */
-class Pipeline(
+class MentorSession(
     private val engineFactory: (FeatureSettings) -> ChessEngine,
     private val publish: (OverlayState) -> Unit,
     @Volatile var settings: FeatureSettings,
+    private val log: (String) -> Unit = {},
 ) {
     private val locator = BoardLocator()
     private val reader = BoardReader()
@@ -72,35 +74,62 @@ class Pipeline(
 
     // ---------------------------------------------------------------- visão (thread de visão)
 
+    /**
+     * Ligado enquanto algo NOSSO cobre o tabuleiro (a gaveta de opções): a leitura pausa
+     * e o rastreio continua de onde parou quando ela fechar.
+     */
+    @Volatile var uiCoveringBoard = false
+
     fun onFrame(frame: RgbFrame, mask: ExclusionMask) {
-        if (paused) return
+        if (paused || uiCoveringBoard) return
         var r = rect
-        if (r == null || !locator.verify(frame, r, mask)) {
-            r = locator.locate(frame)
-            rect = r
-            stabilizer.reset()
+        val check = r?.let { locator.check(frame, it, mask) }
+        if (check == BoardCheck.OCCLUDED) return
+        if (check == BoardCheck.GONE && ++goneFrames < 3) return // animação/transição: espera confirmar
+        if (check == BoardCheck.VISIBLE) goneFrames = 0
+        if (r == null || check == BoardCheck.GONE) {
+            r = locator.locate(frame, mask = mask)
             if (r == null) {
-                update { it.copy(board = null, status = "Procurando o tabuleiro…") }
+                // O tabuleiro sumiu (menu do app, outra tela). Guardamos a partida e
+                // esperamos ele voltar; só o overlay some.
+                if (rect != null) log("tabuleiro fora de vista (verificação: $check)")
+                rect = null
+                stabilizer.reset()
+                update { it.copy(board = null, status = if (reader.calibrated) null else "Procurando o tabuleiro…") }
                 return
             }
-            Log.i(TAG, "tabuleiro em $r")
+            if (r != rect) log("tabuleiro em $r")
+            rect = r
+            goneFrames = 0
+            stabilizer.reset()
         }
         if (!reader.calibrated) {
             if (reader.calibrateFromStart(frame, r, mask)) {
                 startNewGame()
             } else {
                 update { it.copy(board = r, status = "Comece uma partida nova para calibrar (posição inicial).") }
-                return
             }
+            return
         }
-        val occ = reader.read(frame, r, mask)
-        val stable = stabilizer.offer(occ)
+        val obs = reader.observe(frame, r, mask)
+        lastObservation = obs
+        // Menu do app com fundo escurecido por cima do tabuleiro: ignorar o quadro.
+        if (obs.dimmed) return
+        val stable = stabilizer.offer(obs, obs.key())
         if (stable == null) {
             if (state.board != r) update { it.copy(board = r) }
             return
         }
-        when (val res = tracker.update(stable)) {
+        var res = tracker.update(stable.occupancy, stable.highlighted)
+        if (res == TrackResult.Unexplained && lastDeepKey != obs.key()) {
+            // Talvez vários lances tenham acontecido com o tabuleiro coberto (menu aberto):
+            // busca mais funda, uma vez por observação.
+            lastDeepKey = obs.key()
+            res = tracker.update(stable.occupancy, stable.highlighted, maxDepth = 3)
+        }
+        when (res) {
             is TrackResult.Moved -> {
+                log("lances deduzidos: ${res.moves.joinToString { it.uci() }}")
                 unexplained = 0
                 onPositionChanged(res.moves.size)
             }
@@ -109,13 +138,27 @@ class Pipeline(
                 startNewGame()
             }
             TrackResult.Unexplained -> {
-                if (++unexplained >= 8) {
+                if (++unexplained >= 6) {
                     update { it.copy(board = r, status = "Perdi o fio da partida. Comece uma nova ou toque em Recalibrar.") }
                 }
             }
-            TrackResult.Unchanged -> if (state.board != r) update { it.copy(board = r) }
+            TrackResult.Unchanged -> {
+                if (unexplained > 0) { unexplained = 0; update { it.copy(board = r, status = null) } }
+                else if (state.board != r) update { it.copy(board = r) }
+            }
         }
     }
+
+    private var lastDeepKey: String? = null
+    private var goneFrames = 0
+
+    /** Última leitura do tabuleiro (diagnóstico). */
+    @Volatile var lastObservation: BoardObservation? = null
+        private set
+
+    /** Posição que o rastreador acredita estar na tela (para diagnóstico e testes). */
+    val trackedFen: String get() = tracker.position.toFen()
+    val currentState: OverlayState get() = state
 
     fun recalibrate() {
         rect = null
@@ -194,7 +237,7 @@ class Pipeline(
                 update { it.copy(eval = a.best?.score, depth = a.depth, advice = advice, summary = summary) }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "falha na engine", e)
+            log("falha na engine: $e")
             closeEngine()
             update { it.copy(status = "Engine indisponível: ${e.message}") }
         }
@@ -225,7 +268,7 @@ class Pipeline(
         if (engine != null && engineKey == k) return engine
         closeEngine()
         return runCatching { engineFactory(s) }
-            .onSuccess { engine = it; engineKey = k; Log.i(TAG, "engine: ${it.name}") }
+            .onSuccess { engine = it; engineKey = k; log("engine: ${it.name}") }
             .onFailure { e -> update { it.copy(status = "Não consegui iniciar a engine: ${e.message}") } }
             .getOrNull()
     }
@@ -260,9 +303,5 @@ class Pipeline(
     private fun update(f: (OverlayState) -> OverlayState) {
         val s = synchronized(lock) { f(state).also { state = it } }
         publish(s)
-    }
-
-    companion object {
-        private const val TAG = "ChessMentor"
     }
 }

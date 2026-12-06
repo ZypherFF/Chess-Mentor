@@ -22,7 +22,7 @@ class BoardLocator(
     private data class Run(val start: Int, var length: Int, val color: Int)
     private data class Hit(val y: Int, val x0: Int, val square: Float)
 
-    fun locate(frame: RgbFrame, rowStep: Int = 2): BoardRect? {
+    fun locate(frame: RgbFrame, rowStep: Int = 2, mask: ExclusionMask = ExclusionMask.NONE): BoardRect? {
         val minSquare = min(frame.width, frame.height) * minBoardFraction / 8f
         val hits = ArrayList<Hit>()
         var y = 0
@@ -54,7 +54,7 @@ class BoardLocator(
         } else minY
         val rect = BoardRect(left, max(0, top), size)
         if (rect.right > frame.width || rect.bottom > frame.height) return null
-        return if (verify(frame, rect)) rect else null
+        return if (verify(frame, rect, mask)) rect else null
     }
 
     /** Uma linha contém 8 faixas consecutivas de largura igual alternando claro/escuro? */
@@ -120,21 +120,28 @@ class BoardLocator(
      * Confere o padrão xadrez amostrando o fundo de cada casa. Casas cujo fundo está
      * encoberto (máscara do overlay) são ignoradas. Barato: dá para rodar a cada quadro.
      */
-    fun verify(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): Boolean {
-        if (rect.left < 0 || rect.top < 0 || rect.right > frame.width || rect.bottom > frame.height) return false
+    fun verify(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): Boolean =
+        check(frame, rect, mask) == BoardCheck.VISIBLE
+
+    /**
+     * Como [verify], mas distingue "tabuleiro sumiu" de "tabuleiro encoberto pelo nosso
+     * próprio overlay" (ex.: gaveta aberta) — no segundo caso não devemos procurar de novo.
+     */
+    fun check(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): BoardCheck {
+        if (rect.left < 0 || rect.top < 0 || rect.right > frame.width || rect.bottom > frame.height) return BoardCheck.GONE
         val lums = arrayOfNulls<Int>(64)
         for (row in 0 until 8) for (col in 0 until 8) {
             lums[row * 8 + col] = SquareSampler.background(frame, rect, col, row, mask)?.let { Colors.lum(it) }
         }
         val seen = (0 until 64).filter { lums[it] != null }
-        if (seen.size < 40) return false
+        if (seen.size < 40) return BoardCheck.OCCLUDED
         // Paridade (col+row) par = casa clara (o canto superior esquerdo é sempre claro).
         val even = seen.filter { ((it % 8) + (it / 8)) % 2 == 0 }.map { lums[it]!! }.sorted()
         val odd = seen.filter { ((it % 8) + (it / 8)) % 2 == 1 }.map { lums[it]!! }.sorted()
-        if (even.isEmpty() || odd.isEmpty()) return false
+        if (even.isEmpty() || odd.isEmpty()) return BoardCheck.GONE
         val evenMed = even[even.size / 2]
         val oddMed = odd[odd.size / 2]
-        if (evenMed - oddMed < 15) return false
+        if (evenMed - oddMed < 15) return BoardCheck.GONE
         val threshold = (evenMed + oddMed) / 2
         var wrong = 0
         for (i in seen) {
@@ -142,6 +149,8 @@ class BoardLocator(
             val shouldBeLight = ((i % 8) + (i / 8)) % 2 == 0
             if (light != shouldBeLight) wrong++
         }
-        return wrong <= 6
+        return if (wrong <= 6) BoardCheck.VISIBLE else BoardCheck.GONE
     }
 }
+
+enum class BoardCheck { VISIBLE, OCCLUDED, GONE }

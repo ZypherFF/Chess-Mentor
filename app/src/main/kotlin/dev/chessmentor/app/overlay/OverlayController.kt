@@ -1,5 +1,7 @@
 package dev.chessmentor.app.overlay
 
+import dev.chessmentor.core.session.FeatureSettings
+import dev.chessmentor.core.session.OverlayState
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
@@ -10,8 +12,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.TextView
-import dev.chessmentor.app.FeatureSettings
-import dev.chessmentor.app.OverlayState
 import dev.chessmentor.core.vision.ExclusionMask
 import dev.chessmentor.core.vision.ShapeMask
 import kotlin.math.abs
@@ -27,6 +27,8 @@ class OverlayController(
     settings: FeatureSettings,
     private val onSettings: (FeatureSettings) -> Unit,
     private val onAction: (DrawerAction) -> Unit,
+    /** Avisado quando a gaveta abre/fecha: a leitura do tabuleiro pausa enquanto ela o cobre. */
+    private val onDrawerVisible: (Boolean) -> Unit = {},
 ) {
     private val wm = context.getSystemService(WindowManager::class.java)
     private val d = context.resources.displayMetrics.density
@@ -105,6 +107,7 @@ class OverlayController(
         if (drawerOpen) closeDrawer() else {
             wm.addView(drawer, drawerParams)
             drawerOpen = true
+            onDrawerVisible(true)
             drawer.post {
                 val loc = IntArray(2)
                 drawer.getLocationOnScreen(loc)
@@ -118,6 +121,7 @@ class OverlayController(
         wm.removeView(drawer)
         drawerOpen = false
         drawerRect = null
+        onDrawerVisible(false)
     }
 
     fun render(state: OverlayState, captureScale: Float) {

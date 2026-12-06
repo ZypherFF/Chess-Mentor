@@ -1,5 +1,7 @@
 package dev.chessmentor.app
 
+import dev.chessmentor.core.session.FeatureSettings
+import dev.chessmentor.core.session.MentorSession
 import android.app.Activity
 import android.app.Notification
 import android.app.NotificationChannel
@@ -44,7 +46,7 @@ class MentorService : Service() {
     private val visionThread = HandlerThread("vision").apply { start() }
     private val vision = Handler(visionThread.looper)
     private var overlay: OverlayController? = null
-    private var pipeline: Pipeline? = null
+    private var pipeline: MentorSession? = null
     /** A captura é feita em resolução reduzida (mais rápido e suficiente para ler o tabuleiro). */
     private val captureScale = 0.5f
     private var pixelBuffer = IntArray(0)
@@ -77,12 +79,15 @@ class MentorService : Service() {
             override fun onStop() { main.post { stopSelf() } }
         }, main)
 
-        val ov = OverlayController(this, settings, ::onSettingsChanged, ::onDrawerAction)
+        val ov = OverlayController(this, settings, ::onSettingsChanged, ::onDrawerAction) { open ->
+            pipeline?.uiCoveringBoard = open
+        }
         overlay = ov
-        pipeline = Pipeline(
+        pipeline = MentorSession(
             engineFactory = { s -> Engines.create(this, s) },
             publish = { state -> main.post { overlay?.render(state, captureScale) } },
             settings = settings,
+            log = { Log.i("ChessMentor", it) },
         )
         ov.show()
         startCapture(proj)

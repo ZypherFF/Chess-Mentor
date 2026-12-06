@@ -1,5 +1,7 @@
 package dev.chessmentor.app
 
+import dev.chessmentor.core.session.EngineSource
+import dev.chessmentor.core.session.FeatureSettings
 import android.content.Context
 import dev.chessmentor.core.chess.Move
 import dev.chessmentor.core.engine.Analysis
