@@ -83,9 +83,10 @@ class BoardOverlayView(context: Context) : View(context) {
             val w = sq * (if (a.rank == 0) 0.16f else 0.11f)
             drawArrow(canvas, x1, y1, x2, y2, w, color)
             segs += floatArrayOf(x1, y1, x2, y2, w * 1.6f)
-            if (a.label != null && a.rank > 0) {
+            val label = a.label
+            if (label != null && a.rank > 0) {
                 text.textSize = sq * 0.2f
-                canvas.drawText(a.label, x2, y2 - sq * 0.3f, text)
+                canvas.drawText(label, x2, y2 - sq * 0.3f, text)
                 rects += RectF(x2 - sq * 0.3f, y2 - sq * 0.55f, x2 + sq * 0.3f, y2 - sq * 0.2f)
             }
         }
