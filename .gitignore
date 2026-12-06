@@ -5,3 +5,5 @@ local.properties
 .idea/
 app/src/main/jniLibs/**/libstockfish.so
 *.apk
+node_modules/
+site/dist/
