@@ -84,4 +84,4 @@ O Chess Mentor mostra análise de engine sobre a partida em andamento. O [regula
 
 ## Licença
 
-O binário inclui o **Stockfish**, licenciado sob GPLv3. Por isso, o código-fonte deste repositório fica disponível para quem recebe o APK. A licença do código do próprio Chess Mentor ainda não foi escolhida.
+O binário e o repositório inclui o **Stockfish**, ambos licenciados sob GPLv3. Por isso, o código-fonte deste repositório fica disponível para quem recebe o APK.
