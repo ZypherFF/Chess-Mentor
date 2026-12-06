@@ -1,7 +1,7 @@
 # Chess Mentor — Plano de ação
 
 Overlay para o app do Chess.com (Android) com análise do Stockfish em tempo real.
-**Uso pessoal, somente em partidas contra bots.** Não será distribuído.
+**Uso pessoal, somente em partidas contra bots.** O APK é publicado na aba Releases do GitHub; o código-fonte é público (GPLv3 por causa do Stockfish embutido).
 
 ## Como funciona
 

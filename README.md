@@ -1,46 +1,85 @@
-# Chess Mentor
+# ♞ Chess Mentor
 
-Overlay para o app do Chess.com no Android: lê o tabuleiro da tela, analisa com o Stockfish
-e mostra setas, avaliação, alertas e a classificação de cada lance. Uso pessoal, contra bots.
+**O seu coach para partidas acirradas.** Um overlay para Android que analisa a partida que você está jogando no app do Chess.com com o Stockfish e mostra, por cima do tabuleiro, os melhores lances, alertas de peças penduradas e a classificação de cada jogada (de Brilhante a Capivarada).
 
-Plano completo e status: [PLANO.md](PLANO.md).
+- 🏹 Setas com até 3 melhores lances
+- 🎯 Alerta de peça pendurada e de captura grátis
+- 🏅 Selo com a nota de cada lance
+- 🧭 Dicas em níveis: só avaliação → ameaças → qual peça mover → lance completo
+- 🎨 11 temas, 20 cores editáveis e animações ajustáveis
+- 🔌 Stockfish embutido: funciona sem internet
 
-## Instalar
+> **Uso pessoal, somente em partidas contra bots.** Veja o [aviso sobre as regras do Chess.com](#aviso-importante).
 
-1. Copie `dist/ChessMentor-0.3.0.apk` para o celular (Android 10+, ARM 64 bits).
-2. Abra o arquivo e permita "instalar apps desconhecidos" para o app que abriu o APK.
-3. Abra o **Chess Mentor**:
-   - toque em **Permitir sobreposição a outros apps** e ative;
-   - toque em **Iniciar e abrir o Chess.com**; quando o Android perguntar, escolha **Tela inteira**.
-4. No Chess.com, comece uma partida contra um bot. Na posição inicial o Mentor calibra sozinho.
-5. Toque no botão ♞ para abrir a gaveta de opções.
-6. Para mudar o visual, abra **Personalizar temas, cores e animações** no launcher (antes ou depois de iniciar; com o Mentor ligado, as mudanças valem na hora).
+---
 
-## Compilar
+## Instalar (sem compilar)
+
+1. Acesse a aba **[Releases](https://github.com/ZypherFF/Chess-Mentor/releases)** e baixe o `ChessMentor-x.y.z.apk` mais recente.
+2. No celular, abra o arquivo e permita **instalar apps desconhecidos** para o app que abriu o APK.
+3. Abra o **Chess Mentor** e:
+   - toque em **Permitir sobreposição a outros apps** e ative a permissão;
+   - toque em **Iniciar e abrir o Chess.com**;
+   - quando o Android perguntar, escolha **Tela inteira**.
+4. No Chess.com, comece uma partida contra um bot. Na posição inicial, o Mentor se calibra sozinho.
+5. Toque no botão **♞** para abrir a gaveta de opções.
+
+**Requisitos:** Android 10 ou mais novo, processador ARM 64 bits (arm64-v8a) e o app do Chess.com instalado.
+
+## Usar
+
+| Onde | O que fazer |
+|---|---|
+| Launcher › **Estilo e animações** | Escolher tema, estilo de seta, cores e animações. A prévia mostra o resultado ao vivo. |
+| Botão **♞** (arrastável) | Abre e fecha a gaveta de opções. |
+| Gaveta | Liga/desliga cada recurso, copia o PGN, recalibra, pausa ou encerra o Mentor. |
+| Código de estilo | Em Estilo › Temas, copie o código `CM1|…` para levar seu visual a outro aparelho. |
+
+A leitura do tabuleiro pausa enquanto a gaveta está aberta, para não confundir o menu com o tabuleiro.
+
+## Compilar a partir do código
+
+Precisa de **JDK 17+** e, para o APK, do **Android SDK**.
 
 ```bash
-./scripts/fetch-stockfish.sh          # baixa o Stockfish oficial ARM64 para o APK
-./gradlew :core:test                  # testes do núcleo (não precisa de Android SDK)
-./gradlew :app:assembleRelease        # precisa do Android SDK (local.properties com sdk.dir)
+git clone https://github.com/ZypherFF/Chess-Mentor.git
+cd Chess-Mentor
+./scripts/fetch-stockfish.sh        # baixa o Stockfish oficial ARM64 para embutir no APK
+./gradlew :core:test                # testes do núcleo (não precisa de Android SDK)
+./gradlew :app:assembleRelease      # gera app/build/outputs/apk/release/app-release.apk
 ```
 
-O teste de integração com o Stockfish roda se houver um Stockfish instalado
-(`/usr/games/stockfish` ou a variável `STOCKFISH_PATH`).
+Para o APK, crie um `local.properties` com `sdk.dir=/caminho/para/android-sdk`.
 
 ## Estrutura
 
-- `core/` — Kotlin puro, testável no PC:
-  - `chess/` regras, FEN, SAN, PGN
-  - `engine/` protocolo UCI e interface de engine
-  - `review/` classificação de lances, precisão, livro de aberturas
-  - `hints/` treinador: níveis de dica, ameaças, mensagens
-  - `vision/` localizar tabuleiro e ler casas
-  - `tracker/` dedução de lances a partir da ocupação
-  - `style/` temas, cores personalizáveis, animações, código compartilhável "CM1|…"
-  - `render/` desenho do overlay (setas, selos, alertas) independente de Android, testável
-- `app/` — Android: launcher, serviço de captura, pipeline, overlay e gaveta.
+```
+core/   Kotlin puro, testável no PC
+  chess/     regras, FEN, SAN, PGN
+  engine/    protocolo UCI e interface de engine (Stockfish local ou API remota)
+  review/    classificação de lances, precisão e livro de aberturas
+  hints/     níveis de dica, ameaças e mensagens do treinador
+  vision/    localizar o tabuleiro e ler as casas da tela
+  tracker/   dedução dos lances a partir das mudanças no tabuleiro
+  style/     temas, cores, animações e código de estilo
+  render/    desenho do overlay, independente de Android (testável e exportável em PNG)
+app/    Android: launcher, captura de tela, pipeline, overlay e gaveta
+site/   página de divulgação (index.html, abre direto no navegador)
+```
+
+Plano de desenvolvimento, fases e decisões de projeto: [PLANO.md](PLANO.md).
+
+## Limitações conhecidas
+
+- Testado com as telas sintéticas e capturas reais enviadas durante o desenvolvimento; visual e detecção podem variar com o tema de tabuleiro e de peças do Chess.com.
+- Só para Android com ARM 64 bits.
+- Tabuleiro em modo paisagem ou em tablet ainda não foi validado.
+- Se o app marcar a tela como segura, a captura sai preta e o Mentor não funciona.
+
+## Aviso importante
+
+O Chess Mentor mostra análise de engine sobre a partida em andamento. O [regulamento de fair play do Chess.com](https://www.chess.com/legal/fair-play) proíbe o uso de engines durante partidas. Use o projeto para **treinar contra bots** e estudar suas próprias partidas, e não em partidas valendo rating contra pessoas.
 
 ## Licença
 
-O Stockfish é GPLv3. Como o app não será distribuído, isso não impõe obrigações; se um dia
-for distribuído, o código precisa ser publicado sob GPLv3.
+O binário inclui o **Stockfish**, licenciado sob GPLv3. Por isso, o código-fonte deste repositório fica disponível para quem recebe o APK. A licença do código do próprio Chess Mentor ainda não foi definida.
