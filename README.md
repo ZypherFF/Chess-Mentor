@@ -84,4 +84,4 @@ Chess Mentor shows engine analysis of the game in progress. The [Chess.com fair 
 
 ## License
 
-The binary includes **Stockfish**, licensed under GPLv3. For that reason, this repository's source code is available to anyone who receives the APK. The license for Chess Mentor's own code has not been chosen yet.
+The binary and the repo includes **Stockfish**, licensed under GPLv3. For that reason, this repository's source code is available to anyone who receives the APK.
