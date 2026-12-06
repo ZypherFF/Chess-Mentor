@@ -9,6 +9,8 @@ object Occ {
     const val BLACK = -1
     /** Casa coberta (pelo overlay, por exemplo): vale qualquer coisa. */
     const val UNKNOWN = 2
+    /** Há uma peça, mas a cor não é confiável (casa parcialmente encoberta). */
+    const val OCCUPIED = 3
 }
 
 /** Características numéricas de uma casa, usadas para classificar. */
@@ -22,6 +24,10 @@ data class SquareFeatures(
     /** A casa é clara? Pela paridade: o canto superior esquerdo é sempre claro (a8 ou h1). */
     val lightSquare: Boolean,
     val unknown: Boolean,
+    /** Fração da casa encoberta pela máscara (0–1). */
+    val coveredFraction: Float = 0f,
+    /** Cor de fundo estimada (0 se encoberta). Serve para achar o destaque do último lance. */
+    val background: Int = 0,
 ) {
     fun vector() = floatArrayOf(foreground, dark, bright)
 }
@@ -59,16 +65,21 @@ object SquareSampler {
 
     fun features(frame: RgbFrame, rect: BoardRect, col: Int, row: Int, mask: ExclusionMask): SquareFeatures {
         val bg = background(frame, rect, col, row, mask)
-            ?: return SquareFeatures(0f, 0f, 0f, false, unknown = true)
+            ?: return SquareFeatures(0f, 0f, 0f, (col + row) % 2 == 0, unknown = true)
         val sq = rect.square
         val x0 = rect.squareLeft(col)
         val y0 = rect.squareTop(row)
         val n = 20
         var total = 0; var excluded = 0; var fg = 0; var dark = 0; var bright = 0
         for (iy in 0 until n) {
-            val y = (y0 + sq * (0.12f + 0.76f * iy / (n - 1))).toInt()
+            val fy = 0.12f + 0.76f * iy / (n - 1)
+            val y = (y0 + sq * fy).toInt()
             for (ix in 0 until n) {
-                val x = (x0 + sq * (0.15f + 0.70f * ix / (n - 1))).toInt()
+                val fx = 0.15f + 0.70f * ix / (n - 1)
+                // Cantos onde o app escreve as coordenadas (número em cima à esquerda,
+                // letra embaixo à direita): numa casa de canto vazia elas pareceriam uma peça.
+                if ((fx < 0.3f && fy < 0.3f) || (fx > 0.7f && fy > 0.7f)) continue
+                val x = (x0 + sq * fx).toInt()
                 if (x !in 0 until frame.width || y !in 0 until frame.height) continue
                 total++
                 if (mask.excluded(x, y)) { excluded++; continue }
@@ -81,12 +92,24 @@ object SquareSampler {
             }
         }
         val seen = total - excluded
-        if (total == 0 || seen < total * 0.4f) return SquareFeatures(0f, 0f, 0f, false, unknown = true)
+        // Só vira "desconhecida" se quase tudo estiver encoberto: com a seta fina, o resto da casa basta.
+        if (total == 0 || seen < total * 0.3f) return SquareFeatures(0f, 0f, 0f, (col + row) % 2 == 0, unknown = true, background = bg)
         return SquareFeatures(
             fg.toFloat() / seen, dark.toFloat() / seen, bright.toFloat() / seen,
-            (col + row) % 2 == 0, unknown = false,
+            (col + row) % 2 == 0, unknown = false, coveredFraction = excluded.toFloat() / total, background = bg,
         )
     }
+}
+
+/**
+ * O que a visão enxerga num quadro.
+ *  - [occupancy]: por casa do TABULEIRO (a1 = 0), valores de [Occ];
+ *  - [highlighted]: casas com o destaque amarelo do último lance (índices do tabuleiro);
+ *  - [dimmed]: o tabuleiro está escurecido/coberto por um menu do app — não confiar no quadro.
+ */
+class BoardObservation(val occupancy: IntArray, val highlighted: Set<Int>, val dimmed: Boolean) {
+    /** Chave para comparar observações consecutivas. */
+    fun key(): String = occupancy.joinToString("") { (it + 1).toString() } + "|" + highlighted.sorted().joinToString(",")
 }
 
 /**
@@ -101,14 +124,65 @@ class BoardReader {
         private set
     var calibrated: Boolean = false
         private set
-    /** [claro/escuro][vazio, branca, preta] -> centróide */
-    private val centroids = Array(2) { arrayOfNulls<FloatArray>(3) }
+    /** Limiares por cor de casa [clara, escura]; calibrados na posição inicial. */
+    private val occThreshold = floatArrayOf(0.08f, 0.08f)
+    private val colorThreshold = floatArrayOf(0.5f, 0.5f)
+    /** Cores de fundo das casas claras/escuras na calibração (para detectar escurecimento). */
+    private var lightBg: Int? = null
+    private var darkBg: Int? = null
+
+    /** Define a orientação sem calibrar (ex.: o jogador informou o lado). */
+    fun flip(whiteAtBottom: Boolean) {
+        this.whiteAtBottom = whiteAtBottom
+    }
 
     fun boardSquare(col: Int, row: Int): Int =
         if (whiteAtBottom) Square.of(col, 7 - row) else Square.of(7 - col, row)
 
     fun readFeatures(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): Array<SquareFeatures> {
         return Array(64) { i -> SquareSampler.features(frame, rect, i % 8, i / 8, mask) }
+    }
+
+    /** Lê ocupação, destaque do último lance e escurecimento. */
+    fun observe(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): BoardObservation {
+        val feats = readFeatures(frame, rect, mask)
+        val occ = IntArray(64)
+        for (screen in 0 until 64) occ[boardSquare(screen % 8, screen / 8)] = classify(feats[screen])
+        return BoardObservation(occ, highlights(feats), dimmed(feats))
+    }
+
+    /**
+     * Casas destacadas: o fundo foge da cor típica das casas de mesma cor.
+     * A cor típica é a mediana do próprio quadro (só 2 casas ficam destacadas), então
+     * funciona em qualquer tema sem calibrar.
+     */
+    fun highlights(feats: Array<SquareFeatures>): Set<Int> {
+        val out = HashSet<Int>()
+        for (light in listOf(true, false)) {
+            val idx = (0 until 64).filter { feats[it].lightSquare == light && feats[it].background != 0 }
+            if (idx.size < 16) continue
+            val ref = medianColor(idx.map { feats[it].background })
+            for (i in idx) {
+                if (Colors.dist(feats[i].background, ref) > HIGHLIGHT_DIST) out += boardSquare(i % 8, i / 8)
+            }
+        }
+        // Mais que 4 casas "destacadas" não é destaque de lance (sombra, menu, animação).
+        return if (out.size > 4) emptySet() else out
+    }
+
+    /** O tabuleiro está bem mais escuro (ou claro) do que na calibração? Ex.: menu com fundo escurecido. */
+    private fun dimmed(feats: Array<SquareFeatures>): Boolean {
+        val refLight = lightBg ?: return false
+        val refDark = darkBg ?: return false
+        val light = feats.filter { it.lightSquare && it.background != 0 }.map { it.background }
+        val dark = feats.filter { !it.lightSquare && it.background != 0 }.map { it.background }
+        if (light.size < 8 || dark.size < 8) return false
+        return Colors.dist(medianColor(light), refLight) > DIM_DIST || Colors.dist(medianColor(dark), refDark) > DIM_DIST
+    }
+
+    private fun medianColor(cs: List<Int>): Int {
+        fun med(f: (Int) -> Int) = cs.map(f).sorted()[cs.size / 2]
+        return Colors.rgb(med(Colors::r), med(Colors::g), med(Colors::b))
     }
 
     /** Ocupação em índices de tabuleiro (a1 = 0) com valores de [Occ]. */
@@ -121,20 +195,19 @@ class BoardReader {
 
     fun classify(f: SquareFeatures): Int {
         if (f.unknown) return Occ.UNKNOWN
-        if (calibrated) {
-            val set = centroids[if (f.lightSquare) 0 else 1]
-            var best = 0; var bestD = Float.MAX_VALUE
-            for (k in 0 until 3) {
-                val c = set[k] ?: continue
-                val v = f.vector()
-                var d = 0f
-                for (j in v.indices) { val e = v[j] - c[j]; d += e * e }
-                if (d < bestD) { bestD = d; best = k }
-            }
-            return intArrayOf(Occ.EMPTY, Occ.WHITE, Occ.BLACK)[best]
-        }
-        if (f.foreground < 0.08f) return Occ.EMPTY
-        return if (f.bright > f.dark) Occ.WHITE else Occ.BLACK
+        val light = if (f.lightSquare) 0 else 1
+        if (f.foreground < occThreshold[light]) return Occ.EMPTY
+        if (f.coveredFraction > PARTIAL) return Occ.OCCUPIED
+        return if (whiteness(f) > colorThreshold[light]) Occ.WHITE else Occ.BLACK
+    }
+
+    /**
+     * Quanto da peça é "claro": brilho / (brilho + escuro). Não depende do tamanho da peça
+     * nem de quanto dela está visível — ao contrário das frações brutas.
+     */
+    private fun whiteness(f: SquareFeatures): Float {
+        val total = f.bright + f.dark
+        return if (total <= 0f) 0.5f else f.bright / total
     }
 
     /**
@@ -154,29 +227,39 @@ class BoardReader {
         val bottomWhite = brightness(6..7) > brightness(0..1)
         whiteAtBottom = bottomWhite
 
-        val sums = Array(2) { Array(3) { FloatArray(3) } }
-        val counts = Array(2) { IntArray(3) }
-        for (i in 0 until 64) {
-            val row = i / 8
-            val k = when {
-                row in 2..5 -> 0
-                (row >= 6) == bottomWhite -> 1
-                else -> 2
+        // Limiares por cor de casa: ocupação (vazias x peças) e cor (brancas x pretas).
+        for (l in 0..1) {
+            val isLight = l == 0
+            val idx = (0 until 64).filter { feats[it].lightSquare == isLight }
+            val empty = idx.filter { it / 8 in 2..5 }.map { feats[it].foreground }
+            val pieces = idx.filter { it / 8 !in 2..5 }
+            val whites = pieces.filter { (it / 8 >= 6) == bottomWhite }.map { whiteness(feats[it]) }
+            val blacks = pieces.filter { (it / 8 >= 6) != bottomWhite }.map { whiteness(feats[it]) }
+            val emptyMax = empty.maxOrNull() ?: 0f
+            val pieceMin = pieces.minOfOrNull { feats[it].foreground } ?: 0.16f
+            occThreshold[l] = ((emptyMax + pieceMin) / 2).coerceIn(0.03f, 0.12f)
+            if (whites.isNotEmpty() && blacks.isNotEmpty()) {
+                colorThreshold[l] = (whites.average().toFloat() + blacks.average().toFloat()) / 2
             }
-            val l = if (feats[i].lightSquare) 0 else 1
-            val v = feats[i].vector()
-            for (j in v.indices) sums[l][k][j] += v[j]
-            counts[l][k]++
         }
-        for (l in 0..1) for (k in 0..2) {
-            centroids[l][k] = if (counts[l][k] == 0) null else FloatArray(3) { sums[l][k][it] / counts[l][k] }
-        }
+        lightBg = medianColor(feats.filter { it.lightSquare }.map { it.background })
+        darkBg = medianColor(feats.filter { !it.lightSquare }.map { it.background })
         calibrated = true
         return true
     }
 
     fun resetCalibration() {
         calibrated = false
-        for (l in 0..1) for (k in 0..2) centroids[l][k] = null
+        lightBg = null
+        darkBg = null
+        occThreshold.fill(0.08f)
+        colorThreshold.fill(0.5f)
+    }
+
+    companion object {
+        private const val HIGHLIGHT_DIST = 60
+        private const val DIM_DIST = 45
+        /** Acima disso, a parte visível pode enganar sobre a cor da peça. */
+        private const val PARTIAL = 0.25f
     }
 }

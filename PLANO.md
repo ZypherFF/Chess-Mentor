@@ -36,7 +36,7 @@ Overlay para o app do Chess.com (Android) com análise do Stockfish em tempo rea
 | 4 | Visão: localizar tabuleiro, ler casas, calibração, máscara do overlay | ✅ feito (testado em telas sintéticas) |
 | 5 | Rastreio de partida por lances legais (inclui 2 lances entre quadros, promoções ambíguas, nova partida) | ✅ feito |
 | 6 | Launcher + serviço de captura + overlay + gaveta de opções | ✅ feito (APK compila) |
-| 7 | **Teste no aparelho real e ajuste da visão com prints reais do Chess.com** | ⏭️ próximo passo |
+| 7 | Teste no aparelho real e ajuste da visão com prints reais do Chess.com | ✅ v0.2 (ver abaixo) |
 | 8 | Persistência das partidas (Room) e tela de revisão pós-jogo | planejado |
 | 9 | Itens "Em breve" da gaveta (abaixo) | planejado |
 
@@ -81,7 +81,19 @@ qual peça mover → lance completo) · 1–3 setas · alertas de peças pendura
 6. Análise do uso do relógio.
 7. Bots com estilo humano (Maia) para treino.
 
-## Próximo passo (fase 7)
+## Correções da v0.2 (a partir dos testes no aparelho)
+
+| Problema relatado | Causa | Correção |
+|---|---|---|
+| Para de sugerir depois do 1º lance | A seta cobria as casas de origem/destino; o lance sugerido, feito embaixo dela, não era visto. Ao deduzir depois, o rastreador às vezes errava e ficava um lance à frente (achava que era a vez do bot). | Seta nova que não cobre o centro das casas; leitura do **destaque amarelo do último lance** do Chess.com como prova de qual foi o lance e de quem é a vez; casa parcialmente coberta vale "tem peça" sem arriscar a cor. |
+| Perde o tabuleiro ao abrir o menu | A gaveta (ou o menu do app) cobria o tabuleiro; a verificação falhava e o tabuleiro era descartado. | Leitura pausa com a gaveta aberta; quadros com o tabuleiro escurecido por menu são ignorados; só desiste do tabuleiro após 3 quadros seguidos; ao voltar, busca até 3 lances perdidos. |
+| (achado nos testes) Casa de canto vazia lida como peça | As coordenadas "8"/"h" desenhadas pelo app numa casa vazia (após o roque). | A leitura ignora os cantos onde o app escreve as coordenadas. |
+
+Testes novos: os 3 prints enviados viram teste automático (tabuleiro, 64 casas e destaque do último
+lance), e uma simulação ponta a ponta joga 18 partidas (brancas/pretas, com menu do app e com a
+gaveta cobrindo o tabuleiro) exigindo sugestão em todos os lances.
+
+## Histórico da fase 7
 
 A visão foi testada em telas **sintéticas** que imitam o app (tabuleiro verde/creme, coordenadas,
 destaque do último lance, setas do overlay), nas duas orientações. Ela ainda não foi validada com

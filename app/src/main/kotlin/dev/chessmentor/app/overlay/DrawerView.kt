@@ -1,5 +1,9 @@
 package dev.chessmentor.app.overlay
 
+import dev.chessmentor.core.session.EngineSource
+import dev.chessmentor.core.session.FeatureSettings
+import dev.chessmentor.core.session.OverlayState
+import dev.chessmentor.core.session.PlayerSide
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Color
@@ -12,10 +16,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
-import dev.chessmentor.app.EngineSource
-import dev.chessmentor.app.FeatureSettings
-import dev.chessmentor.app.OverlayState
-import dev.chessmentor.app.PlayerSide
 import dev.chessmentor.core.chess.Side
 import dev.chessmentor.core.hints.HintLevel
 import dev.chessmentor.core.review.MoveClass
@@ -56,6 +56,7 @@ class DrawerView(
         header.addView(smallButton("✕") { onAction(DrawerAction.CLOSE_DRAWER) })
         column.addView(header)
         column.addView(status)
+        column.addView(label("A leitura do tabuleiro pausa enquanto esta gaveta está aberta.", 12f, Color.rgb(150, 150, 150)))
         column.addView(summary)
 
         section("Análise em tempo real")

@@ -1,5 +1,6 @@
 package dev.chessmentor.app.overlay
 
+import dev.chessmentor.core.session.OverlayState
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
@@ -7,14 +8,12 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.view.View
-import dev.chessmentor.app.OverlayState
 import dev.chessmentor.core.chess.Side
 import dev.chessmentor.core.chess.Square
 import dev.chessmentor.core.review.MoveClass
 import dev.chessmentor.core.review.WinChance
-import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.sin
+import dev.chessmentor.core.vision.ArrowShape
+import kotlin.math.hypot
 
 /**
  * Camada de tela inteira, que não recebe toques, desenhada por cima do tabuleiro do Chess.com.
@@ -33,7 +32,7 @@ class BoardOverlayView(context: Context) : View(context) {
     var enabledEvalBar = true
 
     private val density = resources.displayMetrics.density
-    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.BUTT }
     private val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textAlign = Paint.Align.CENTER; isFakeBoldText = true }
@@ -75,20 +74,16 @@ class BoardOverlayView(context: Context) : View(context) {
 
         val advice = st.advice
 
-        // Setas das melhores jogadas (1ª verde forte, demais mais claras).
+        // Setas das melhores jogadas (1ª verde, 2ª azul, 3ª laranja). A geometria vem do
+        // núcleo (ArrowShape): a seta não cobre o centro das casas de origem e destino,
+        // para a leitura enxergar o lance quando ele for feito.
         advice?.arrows?.reversed()?.forEach { a ->
             val (x1, y1) = center(a.from)
             val (x2, y2) = center(a.to)
             val color = ARROW_COLORS[a.rank.coerceIn(0, ARROW_COLORS.lastIndex)]
-            val w = sq * (if (a.rank == 0) 0.16f else 0.11f)
-            drawArrow(canvas, x1, y1, x2, y2, w, color)
-            segs += floatArrayOf(x1, y1, x2, y2, w * 1.6f)
-            val label = a.label
-            if (label != null && a.rank > 0) {
-                text.textSize = sq * 0.2f
-                canvas.drawText(label, x2, y2 - sq * 0.3f, text)
-                rects += RectF(x2 - sq * 0.3f, y2 - sq * 0.55f, x2 + sq * 0.3f, y2 - sq * 0.2f)
-            }
+            val shape = ArrowShape.of(x1, y1, x2, y2, sq, primary = a.rank == 0)
+            drawArrow(canvas, shape, color)
+            segs += shape.maskSegments(sq * ArrowShape.MASK_MARGIN_FRACTION)
         }
 
         // Cantos marcados: "mova esta peça" (nível de dica PIECE).
@@ -111,10 +106,11 @@ class BoardOverlayView(context: Context) : View(context) {
         }
 
         // Barra de avaliação horizontal logo acima do tabuleiro (fora das casas).
-        if (enabledEvalBar && st.eval != null) {
+        val eval = st.eval
+        if (enabledEvalBar && eval != null) {
             val h = 10 * density
             val bar = RectF(left, top - h - 4 * density, left + size, top - 4 * density)
-            val whiteShare = (WinChance.of(st.eval, Side.WHITE) / 100.0).toFloat()
+            val whiteShare = (WinChance.of(eval, Side.WHITE) / 100.0).toFloat()
             // Do lado de quem está embaixo: a parte da esquerda é do jogador de baixo.
             val bottomSide = if (st.whiteAtBottom) Side.WHITE else Side.BLACK
             val share = if (bottomSide == Side.WHITE) whiteShare else 1 - whiteShare
@@ -123,7 +119,7 @@ class BoardOverlayView(context: Context) : View(context) {
             canvas.drawRect(bar.left, bar.top, split, bar.bottom, fill)
             fill.color = if (bottomSide == Side.WHITE) Color.rgb(40, 40, 40) else Color.rgb(240, 240, 240)
             canvas.drawRect(split, bar.top, bar.right, bar.bottom, fill)
-            val label = st.eval.display() + if (st.depth > 0) "  (d${st.depth})" else ""
+            val label = eval.display() + if (st.depth > 0) "  (d${st.depth})" else ""
             text.textSize = 11 * density
             val tw = text.measureText(label) + 12 * density
             val tag = RectF(bar.centerX() - tw / 2, bar.top - 16 * density, bar.centerX() + tw / 2, bar.top)
@@ -152,19 +148,21 @@ class BoardOverlayView(context: Context) : View(context) {
         shapes = Shapes(rects, segs)
     }
 
-    private fun drawArrow(canvas: Canvas, x1: Float, y1: Float, x2: Float, y2: Float, width: Float, color: Int) {
-        val angle = atan2(y2 - y1, x2 - x1)
-        val head = width * 2.2f
-        val ex = x2 - cos(angle) * head * 0.9f
-        val ey = y2 - sin(angle) * head * 0.9f
+    private fun drawArrow(canvas: Canvas, a: ArrowShape, color: Int) {
         arrowPaint.color = color
-        arrowPaint.strokeWidth = width
-        canvas.drawLine(x1, y1, ex, ey, arrowPaint)
+        arrowPaint.strokeWidth = a.shaftWidth
+        canvas.drawLine(a.startX, a.startY, a.baseX, a.baseY, arrowPaint)
+        // Ponta: triângulo com base perpendicular à direção da seta.
+        val dx = a.tipX - a.baseX
+        val dy = a.tipY - a.baseY
+        val len = hypot(dx, dy).coerceAtLeast(1f)
+        val px = -dy / len * a.headHalfWidth
+        val py = dx / len * a.headHalfWidth
         headPaint.color = color
         val p = Path()
-        p.moveTo(x2, y2)
-        p.lineTo(x2 - cos(angle - 0.5f) * head, y2 - sin(angle - 0.5f) * head)
-        p.lineTo(x2 - cos(angle + 0.5f) * head, y2 - sin(angle + 0.5f) * head)
+        p.moveTo(a.tipX, a.tipY)
+        p.lineTo(a.baseX + px, a.baseY + py)
+        p.lineTo(a.baseX - px, a.baseY - py)
         p.close()
         canvas.drawPath(p, headPaint)
     }
@@ -199,9 +197,9 @@ class BoardOverlayView(context: Context) : View(context) {
 
     companion object {
         private val ARROW_COLORS = intArrayOf(
-            Color.argb(200, 30, 170, 80),
-            Color.argb(170, 60, 130, 220),
-            Color.argb(150, 230, 160, 40),
+            Color.argb(210, 30, 170, 80),
+            Color.argb(190, 60, 130, 220),
+            Color.argb(180, 230, 160, 40),
         )
     }
 }

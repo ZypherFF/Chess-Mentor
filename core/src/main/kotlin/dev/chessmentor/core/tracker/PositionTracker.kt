@@ -36,25 +36,59 @@ class PositionTracker(private val maxHypotheses: Int = 8) {
         hypotheses = listOf(Game(start))
     }
 
-    fun update(observed: IntArray): TrackResult {
+    /**
+     * [highlight]: casas com o destaque do último lance que o app desenha (origem e destino).
+     * Quando há exatamente 2, viram uma prova forte: o último lance da partida rastreada
+     * tem que bater com elas. Isso detecta lances feitos embaixo da seta do overlay e
+     * impede que o rastreador "invente" um lance e erre de quem é a vez.
+     */
+    fun update(observed: IntArray, highlight: Set<Int>? = null, maxDepth: Int = 2): TrackResult {
         require(observed.size == 64)
-        if (hypotheses.any { matches(observed, it.current) }) {
-            hypotheses = hypotheses.filter { matches(observed, it.current) }
+        val hl = highlight?.takeIf { it.size == 2 }
+        val fullyVisible = observed.none { it == Occ.UNKNOWN || it == Occ.OCCUPIED }
+        val matching = hypotheses.filter { matches(observed, it.current) }
+        val consistent = matching.filter { lastMoveMatches(it, hl) }
+        if (consistent.isNotEmpty()) {
+            hypotheses = consistent
             return TrackResult.Unchanged
         }
-        if (observed.none { it == Occ.UNKNOWN } && matches(observed, Position.start()) && game.moves.isNotEmpty()) {
+        if (fullyVisible && matches(observed, Position.start()) && game.moves.isNotEmpty()) {
             reset()
             return TrackResult.NewGame
         }
-        for (depth in 1..2) {
+        for (depth in 1..maxDepth) {
             val next = extend(depth, observed)
-            if (next.isNotEmpty()) {
-                val primary = next.first()
-                hypotheses = next
-                return TrackResult.Moved(primary.moves.takeLast(depth))
+            if (next.isEmpty()) continue
+            val withHl = next.filter { lastMoveMatches(it, hl) }
+            // Sem casas encobertas a ocupação já é confiável; com casas encobertas exigimos o destaque.
+            val chosen = when {
+                withHl.isNotEmpty() -> withHl
+                hl == null || fullyVisible -> next
+                else -> emptyList()
             }
+            if (chosen.isEmpty()) continue
+            hypotheses = chosen
+            return TrackResult.Moved(chosen.first().moves.takeLast(depth))
+        }
+        // A ocupação bate mas o destaque não (ex.: casa selecionada pelo toque): nada mudou de fato.
+        if (matching.isNotEmpty()) {
+            hypotheses = matching
+            return TrackResult.Unchanged
         }
         return TrackResult.Unexplained
+    }
+
+    private fun lastMoveMatches(g: Game, hl: Set<Int>?): Boolean {
+        if (hl == null) return true
+        val m = g.moves.lastOrNull() ?: return false
+        if (setOf(m.from, m.to) == hl) return true
+        // Roque: alguns temas destacam rei e torre.
+        val before = g.positions[g.positions.size - 2]
+        if (Piece.type(before[m.from]) == Piece.KING && kotlin.math.abs(m.to - m.from) == 2) {
+            val rookFrom = if (m.to > m.from) m.from + 3 else m.from - 4
+            return hl == setOf(m.from, rookFrom)
+        }
+        return false
     }
 
     private fun extend(depth: Int, observed: IntArray): List<Game> {
@@ -94,9 +128,11 @@ class PositionTracker(private val maxHypotheses: Int = 8) {
 
     companion object {
         fun matches(observed: IntArray, pos: Position): Boolean {
+            // (UNKNOWN casa com qualquer coisa)
             for (sq in 0 until 64) {
                 val o = observed[sq]
                 if (o == Occ.UNKNOWN) continue
+                if (o == Occ.OCCUPIED) { if (pos[sq] == 0) return false else continue }
                 if (o != Integer.signum(pos[sq])) return false
             }
             return true
@@ -109,12 +145,15 @@ class PositionTracker(private val maxHypotheses: Int = 8) {
  * filtra quadros de animação e peças sendo arrastadas.
  */
 class Stabilizer(private val required: Int = 2) {
-    private var last: IntArray? = null
+    private var last: String? = null
     private var count = 0
 
-    fun offer(observed: IntArray): IntArray? {
-        if (last?.contentEquals(observed) == true) count++ else { last = observed.copyOf(); count = 1 }
-        return if (count == required) observed else null
+    fun offer(observed: IntArray): IntArray? = offer(observed, observed.joinToString(","))
+
+    /** Versão genérica: [key] identifica a observação. */
+    fun <T> offer(value: T, key: String): T? {
+        if (last == key) count++ else { last = key; count = 1 }
+        return if (count == required) value else null
     }
 
     fun reset() { last = null; count = 0 }

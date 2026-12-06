@@ -7,7 +7,7 @@ Plano completo e status: [PLANO.md](PLANO.md).
 
 ## Instalar
 
-1. Copie `dist/ChessMentor-0.1.0.apk` para o celular (Android 10+, ARM 64 bits).
+1. Copie `dist/ChessMentor-0.2.0.apk` para o celular (Android 10+, ARM 64 bits).
 2. Abra o arquivo e permita "instalar apps desconhecidos" para o app que abriu o APK.
 3. Abra o **Chess Mentor**:
    - toque em **Permitir sobreposição a outros apps** e ative;
