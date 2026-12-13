@@ -2,6 +2,8 @@
 
 **Your coach for close games.** An Android overlay that analyzes the game you are playing in the Chess.com app with Stockfish and shows, on top of the board, the best moves, hanging-piece alerts, and a rating for every move (from Brilliant to Blunder).
 
+🌐 **Official website: https://zypherff.github.io/Chess-Mentor/**
+
 - 🏹 Arrows for up to 3 best moves
 - 🎯 Alerts for hanging pieces and free captures
 - 🏅 A badge with the rating of each move
@@ -41,7 +43,7 @@ Board reading pauses while the drawer is open, so the menu is not mistaken for t
 
 ## Build from source
 
-You need **JDK 17+** and, for the APK, the **Android SDK**.
+You need **JDK 17 to 24** and, for the APK, the **Android SDK**.
 
 ```bash
 git clone https://github.com/ZypherFF/Chess-Mentor.git
@@ -52,17 +54,6 @@ cd Chess-Mentor
 ```
 
 For the APK, create a `local.properties` file with `sdk.dir=/path/to/android-sdk`.
-
-## Website
-
-The promotional website lives in `site/` and is published automatically to GitHub Pages: **https://zypherff.github.io/Chess-Mentor/**
-
-```bash
-cd site
-npm install
-npm run dev       # local preview with hot reload
-npm run build     # production build in site/dist
-```
 
 ## Project structure
 
@@ -80,10 +71,9 @@ app/    Android: launcher, screen capture, pipeline, overlay, and drawer
 site/   promotional website (Vite + Tailwind CSS + GSAP), published on GitHub Pages
 ```
 
-## Roadmap
+## Suggestions
 
-- Virtual assistant with a personality you choose (Supportive, Cheerful, Melancholic, Grumpy…).
-- Natural-language move explanations, Chess.com history import, weakness profile, puzzles from your own mistakes, opening journal, clock analysis, and human-like bots.
+Have an idea for a future update? Open a [pull request](https://github.com/ZypherFF/Chess-Mentor/pulls) describing it in detail and, if possible, include the code changes that implement it. Ideas must respect the [notice about Chess.com rules](#important-notice).
 
 ## Known limitations
 
@@ -99,3 +89,5 @@ Chess Mentor shows engine analysis of the game in progress. The [Chess.com fair 
 ## License
 
 The app and this repository include **Stockfish**, licensed under GPLv3. For that reason, this repository's source code is available to anyone who receives the APK.
+
+The chess pieces on the website are by [Cburnett](https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces), licensed under GPL / CC BY-SA 3.0.

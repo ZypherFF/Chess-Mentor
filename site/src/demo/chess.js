@@ -1,6 +1,10 @@
 // Pieces, board and marks mimicking the app's overlay (arrows, corners, badges).
 const FEN = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R'
-const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' }
+// Piece images keyed by file name: wK, bQ, ...
+const SPRITES = Object.fromEntries(
+  Object.entries(import.meta.glob('../pieces/*.svg', { eager: true, query: '?url', import: 'default' }))
+    .map(([path, url]) => [path.match(/(\w+)\.svg$/)[1], url]),
+)
 const NS = 'http://www.w3.org/2000/svg'
 
 export const sq = (n) => ({ f: n.charCodeAt(0) - 97, r: +n[1] - 1 })
@@ -38,8 +42,13 @@ export function buildBoard(boardEl, piecesEl) {
     for (const ch of row) {
       if (/\d/.test(ch)) { c += +ch; continue }
       const p = document.createElement('span')
-      p.className = 'pc glyph ' + (ch === ch.toUpperCase() ? 'w' : 'b')
-      p.textContent = GLYPH[ch.toLowerCase()]
+      const white = ch === ch.toUpperCase()
+      p.className = 'pc ' + (white ? 'w' : 'b')
+      const img = document.createElement('img')
+      img.src = SPRITES[(white ? 'w' : 'b') + ch.toUpperCase()]
+      img.alt = ''
+      img.draggable = false
+      p.appendChild(img)
       p.style.left = c * 12.5 + '%'
       p.style.top = ri * 12.5 + '%'
       map[String.fromCharCode(97 + c) + (8 - ri)] = p
