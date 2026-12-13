@@ -7,7 +7,15 @@ const SPRITES = Object.fromEntries(
 )
 const NS = 'http://www.w3.org/2000/svg'
 
-export const sq = (n) => ({ f: n.charCodeAt(0) - 97, r: +n[1] - 1 })
+// Board orientation of this page; false = White at the bottom.
+let flipped = false
+export const setFlipped = (v) => { flipped = v }
+
+/** Display coordinates of a square: f = column from the left, r = row from the bottom. */
+export const sq = (n) => {
+  const f = n.charCodeAt(0) - 97, r = +n[1] - 1
+  return flipped ? { f: 7 - f, r: 7 - r } : { f, r }
+}
 export const center = (n) => {
   const s = sq(n)
   return { x: s.f * 100 + 50, y: (7 - s.r) * 100 + 50 }
@@ -25,19 +33,19 @@ const el = (tag, attrs = {}, parent) => {
   return e
 }
 
-/** Builds the 64 squares and pieces of the demo position. Returns {square: element}. */
-export function buildBoard(boardEl, piecesEl) {
+/** Builds the 64 squares and the pieces of [fen] (the demo position by default). Returns {square: element}. */
+export function buildBoard(boardEl, piecesEl, fen = FEN) {
   boardEl.innerHTML = ''
   for (let r = 0; r < 8; r++)
     for (let c = 0; c < 8; c++) {
       const d = document.createElement('div')
       d.className = 'sq' + ((r + c) % 2 ? ' d' : '')
-      d.dataset.sq = String.fromCharCode(97 + c) + (8 - r)
+      d.dataset.sq = flipped ? String.fromCharCode(104 - c) + (r + 1) : String.fromCharCode(97 + c) + (8 - r)
       boardEl.appendChild(d)
     }
   piecesEl.innerHTML = ''
   const map = {}
-  FEN.split('/').forEach((row, ri) => {
+  fen.split(' ')[0].split('/').forEach((row, ri) => {
     let c = 0
     for (const ch of row) {
       if (/\d/.test(ch)) { c += +ch; continue }
@@ -49,9 +57,9 @@ export function buildBoard(boardEl, piecesEl) {
       img.alt = ''
       img.draggable = false
       p.appendChild(img)
-      p.style.left = c * 12.5 + '%'
-      p.style.top = ri * 12.5 + '%'
-      map[String.fromCharCode(97 + c) + (8 - ri)] = p
+      const name = String.fromCharCode(97 + c) + (8 - ri)
+      place(p, name)
+      map[name] = p
       piecesEl.appendChild(p)
       c++
     }

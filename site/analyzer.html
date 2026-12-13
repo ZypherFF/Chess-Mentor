@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analyzer — Chess Mentor</title>
+  <meta name="description" content="Review your finished Chess.com games with Stockfish, right in the browser: a rating for every move, accuracy and the best alternatives.">
+  <meta name="theme-color" content="#212529">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+</head>
+<body class="min-h-screen" data-i18n-meta="an.meta">
+  <div class="grid-bg pointer-events-none fixed inset-0 -z-10" aria-hidden="true"></div>
+
+  <!-- navigation -->
+  <nav id="nav" class="sticky top-0 z-50 border-b border-line bg-paper/70 backdrop-blur-xl backdrop-saturate-150">
+    <div class="mx-auto flex h-[68px] w-[min(1160px,92vw)] items-center gap-3 sm:gap-6">
+      <a href="./" class="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-display text-lg font-extrabold tracking-tight">
+        <span class="grid h-[34px] w-[34px] place-items-center rounded-[11px] text-paper shadow-[0_6px_18px_-6px_rgb(0_0_0/0.7)]" style="background:var(--grad);background-size:200% 100%;animation:shift 8s linear infinite"><img class="h-[26px] w-[26px]" src="./logo.svg" alt=""></span>
+        Chess Mentor
+      </a>
+      <div class="ml-auto hidden items-center gap-7 text-[0.93rem] text-ink-2 md:flex">
+        <a class="nav-link" href="./" data-i18n="an.navHome">Home</a>
+        <a class="nav-link text-ink" href="./analyzer.html" aria-current="page" data-i18n="nav.analyzer">Analyzer</a>
+      </div>
+      <div class="lang ml-auto md:ml-0" role="group" aria-label="Language" data-i18n-aria="lang.aria">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="pt" aria-pressed="false">PT</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="mx-auto w-[min(1160px,92vw)] pb-20 pt-12">
+    <!-- search -->
+    <section>
+      <div class="text-[13px] font-bold uppercase tracking-[.14em] text-accent" data-i18n="nav.analyzer">Analyzer</div>
+      <h1 class="mb-4 mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]" data-i18n="an.title">Review your Chess.com games.</h1>
+      <p class="max-w-[40rem] text-lg text-ink-2" data-i18n="an.lead">Type your Chess.com username, pick a finished game and Stockfish rates every move, right here in your browser — just like the app does.</p>
+
+      <form id="search" class="mt-8 flex max-w-[34rem] flex-wrap gap-3">
+        <label class="sr-only" for="user" data-i18n="an.userLabel">Chess.com username</label>
+        <input id="user" name="user" class="an-input min-w-0 flex-1" autocomplete="username" spellcheck="false" required maxlength="40" placeholder="username" data-i18n-placeholder="an.userPlaceholder">
+        <button class="btn btn-primary" type="submit"><span data-i18n="an.find">Find games</span></button>
+      </form>
+      <p id="status" class="mt-4 min-h-6 text-[0.93rem] text-ink-3" role="status" aria-live="polite"></p>
+    </section>
+
+    <!-- game list -->
+    <section id="listSection" class="mt-6" hidden>
+      <div id="list" class="grid gap-2.5"></div>
+      <button id="older" class="btn btn-ghost btn-sm mt-5" type="button" hidden><span data-i18n="an.older">Load older games</span></button>
+    </section>
+
+    <!-- review -->
+    <section id="review" class="mt-12 scroll-mt-24 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]" hidden>
+      <div class="an-boardcol">
+        <div class="an-player" id="pTop"></div>
+        <div class="boardbox an-board">
+          <div class="evalbar"><div class="w" id="evalW"></div><div class="tag" id="evalTag">+0.0</div></div>
+          <div class="board" id="board"></div>
+          <div class="pieces" id="pieces"></div>
+          <svg class="ov" id="ov" viewBox="0 0 800 800" aria-hidden="true"></svg>
+        </div>
+        <div class="an-player" id="pBottom"></div>
+        <div class="mt-4 flex justify-center gap-2" role="group" aria-label="Moves" data-i18n-aria="an.navAria">
+          <button class="btn btn-ghost btn-sm" type="button" data-go="first" aria-label="First move" data-i18n-aria="an.first">⏮</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-go="prev" aria-label="Previous move" data-i18n-aria="an.prev">◀</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-go="next" aria-label="Next move" data-i18n-aria="an.next">▶</button>
+          <button class="btn btn-ghost btn-sm" type="button" data-go="last" aria-label="Last move" data-i18n-aria="an.last">⏭</button>
+          <button class="btn btn-ghost btn-sm" type="button" id="flip" aria-label="Flip board" data-i18n-aria="an.flip">⇅</button>
+        </div>
+      </div>
+
+      <aside class="card an-panel">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="font-display text-xl font-extrabold tracking-tight" data-i18n="an.reviewTitle">Game review</h2>
+          <label class="flex items-center gap-2 text-[13px] text-ink-3"><span data-i18n="an.depth">Depth</span>
+            <select id="depth" class="an-select">
+              <option value="250" data-i18n="an.fast">Fast</option>
+              <option value="700" selected data-i18n="an.normal">Normal</option>
+              <option value="1800" data-i18n="an.deep">Deep</option>
+            </select>
+          </label>
+        </div>
+        <div id="progressWrap" class="mt-4">
+          <div class="an-progress"><div id="progressBar"></div></div>
+          <p id="progressText" class="mt-2 text-[13px] text-ink-3"></p>
+        </div>
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <div class="an-acc"><small data-i18n="an.accWhite">White accuracy</small><b id="accW">–</b></div>
+          <div class="an-acc"><small data-i18n="an.accBlack">Black accuracy</small><b id="accB">–</b></div>
+        </div>
+        <p id="opening" class="mt-3 text-[13px] text-ink-3"></p>
+        <div class="msg an-msg"><span class="ic" id="msgIc">♞</span><span class="tx" id="msg"></span></div>
+        <ol id="moves" class="an-moves"></ol>
+        <div id="counts" class="an-counts"></div>
+      </aside>
+    </section>
+
+    <p class="mt-16 max-w-[44rem] text-[13.5px] text-ink-3" data-i18n="an.fairplay">Only finished games are listed: games in progress are never analyzed. Chess Mentor is for studying your own games and training against bots, never for help during games against people.</p>
+  </main>
+
+  <footer class="py-12 text-[13.5px] text-ink-3">
+    <div class="mx-auto flex w-[min(1160px,92vw)] flex-wrap items-center justify-between gap-5">
+      <a href="./" class="flex items-center gap-2 font-display text-[15px] font-extrabold text-ink"><span class="glyph grid h-7 w-7 place-items-center rounded-lg text-base text-paper" style="background:var(--grad)">♞</span>Chess Mentor</a>
+      <span data-i18n="an.credits">Games from the Chess.com public API · analysis by Stockfish 19 (GPLv3)</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/analyzer/main.js"></script>
+</body>
+</html>

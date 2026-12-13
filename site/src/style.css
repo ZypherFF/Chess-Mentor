@@ -221,3 +221,41 @@ details.faq p { margin-top: 0.8rem; color: var(--color-ink-2); }
 .lang button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-paper); }
 /* Emoji follow the monochrome look. */
 .card .icon, .mono { filter: grayscale(1); }
+
+/* ---------- analyzer page ---------- */
+.an-input, .an-select { font: inherit; color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 999px; }
+.an-input { padding: 0.85rem 1.25rem; }
+.an-input::placeholder { color: var(--color-ink-3); }
+.an-select { padding: 0.3rem 0.7rem; font-size: 13px; }
+.an-game { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 16px; border-radius: 16px; background: var(--color-surface); border: 1px solid var(--color-line); text-align: left; font-size: 0.93rem; cursor: pointer; transition: background 0.25s, transform 0.35s var(--ease-expo); }
+.an-game:hover { background: #3b4249; transform: translateX(4px); }
+.an-side { flex: none; width: 14px; height: 14px; border-radius: 4px; border: 1px solid var(--color-ink-3); }
+.an-side.w { background: #f8f9fa; } .an-side.b { background: #212529; }
+.an-res { flex: none; min-width: 4.6rem; text-align: center; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #495057; }
+.an-res.win { background: var(--color-ink); color: var(--color-paper); }
+.an-res.draw { background: #6c757d; }
+.an-boardcol { width: min(100%, 620px); }
+.an-board { margin: 0 0 0 18px; width: calc(100% - 18px); }
+.an-board .evalbar { width: 10px; }
+.an-board .evalbar .tag { font-size: 9px; }
+.an-player { display: flex; align-items: center; gap: 8px; margin: 10px 0 10px 18px; font-size: 0.93rem; }
+.an-panel:hover { transform: none; }
+.an-panel { padding: 1.4rem; }
+.an-progress { height: 6px; border-radius: 999px; background: var(--color-paper); overflow: hidden; }
+.an-progress > div { height: 100%; width: 0; background: var(--grad); background-size: 200% 100%; animation: shift 3s linear infinite; transition: width 0.4s var(--ease-expo); }
+.an-acc { padding: 10px 12px; border-radius: 14px; background: var(--color-paper); }
+.an-acc small { display: block; color: var(--color-ink-3); font-size: 12px; }
+.an-acc b { font-family: var(--font-display); font-size: 1.6rem; font-weight: 800; }
+.an-msg { margin: 14px 0 0; }
+.an-moves { margin-top: 14px; max-height: 300px; overflow-y: auto; display: grid; gap: 2px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.an-moves li { display: grid; grid-template-columns: 2.4rem 1fr 1fr; gap: 4px; align-items: center; }
+.an-moves .n { color: var(--color-ink-3); }
+.an-mv { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px 8px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.an-mv:hover { background: #3b4249; }
+.an-mv[aria-current="true"] { background: var(--color-ink); color: var(--color-paper); }
+.an-mv i, .an-counts i { font-style: normal; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center; font-size: 10px; font-weight: 900; filter: grayscale(1); }
+.an-counts { margin-top: 14px; display: grid; gap: 4px; font-size: 13px; }
+.an-counts > div { display: grid; grid-template-columns: 1fr 3.5rem 3.5rem; align-items: center; text-align: center; }
+.an-counts > div > span:first-child { display: flex; align-items: center; gap: 8px; text-align: left; }
+.an-counts .h { color: var(--color-ink-3); font-size: 12px; }
+#progressWrap.finished .an-progress > div { animation: none; }

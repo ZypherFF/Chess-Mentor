@@ -126,9 +126,88 @@ const PT = {
   "arrow.comet": "Cometa",
   "arrow.glow": "Brilho",
   "arrow.dashed": "Tracejada",
+  "nav.analyzer": "Analisador",
+  "foot.analyzer": "Analisador",
+  // analyzer page
+  "an.meta.title": "Analisador — Chess Mentor",
+  "an.meta.description": "Revise suas partidas terminadas do Chess.com com o Stockfish, direto no navegador: nota para cada lance, precisão e as melhores alternativas.",
+  "an.navHome": "Início",
+  "an.title": "Revise suas partidas do Chess.com.",
+  "an.lead": "Digite seu usuário do Chess.com, escolha uma partida terminada e o Stockfish dá nota a cada lance, aqui mesmo no navegador — do mesmo jeito que o app.",
+  "an.userLabel": "Usuário do Chess.com",
+  "an.userPlaceholder": "usuário",
+  "an.find": "Buscar partidas",
+  "an.older": "Carregar partidas mais antigas",
+  "an.navAria": "Lances",
+  "an.first": "Primeiro lance",
+  "an.prev": "Lance anterior",
+  "an.next": "Próximo lance",
+  "an.last": "Último lance",
+  "an.flip": "Girar o tabuleiro",
+  "an.reviewTitle": "Revisão da partida",
+  "an.depth": "Profundidade",
+  "an.fast": "Rápida",
+  "an.normal": "Normal",
+  "an.deep": "Profunda",
+  "an.accWhite": "Precisão das brancas",
+  "an.accBlack": "Precisão das pretas",
+  "an.fairplay": "Só aparecem partidas terminadas: partidas em andamento nunca são analisadas. O Chess Mentor serve para estudar as suas partidas e treinar contra bots, nunca para ajudar durante partidas contra pessoas.",
+  "an.credits": "Partidas da API pública do Chess.com · análise pelo Stockfish 19 (GPLv3)",
+  "an.badName": "Digite um nome de usuário válido do Chess.com.",
+  "an.loading": "Buscando partidas…",
+  "an.noGames": "Nenhuma partida terminada encontrada.",
+  "an.notFound": "Jogador não encontrado no Chess.com.",
+  "an.error": "Não foi possível falar com o Chess.com. Tente de novo em instantes.",
+  "an.pick": "Partidas de {user}. Escolha uma para analisar.",
+  "an.white": "Brancas",
+  "an.black": "Pretas",
+  "an.whiteShort": "Brancas",
+  "an.blackShort": "Pretas",
+  "an.tc.bullet": "Bullet",
+  "an.tc.blitz": "Blitz",
+  "an.tc.rapid": "Rápida",
+  "an.tc.daily": "Diária",
+  "an.win": "Vitória",
+  "an.loss": "Derrota",
+  "an.draw": "Empate",
+  "an.engineError": "O Stockfish parou de responder. Recarregue a página e tente de novo.",
+  "an.analyzing": "Analisando: {n} de {total} posições…",
+  "an.done": "Análise concluída.",
+  "an.opening": "Abertura:",
+  "an.start": "Posição inicial. Use as setas para percorrer a partida.",
+  "an.waiting": "{san} — aguardando a análise…",
+  "an.isBook": "{san} é um lance de teoria.",
+  "an.isGood": "{san}: {cls}.",
+  "an.bestWas": "{san}: {cls}. O melhor era {best}.",
 }
 
 const EN = {
+  "an.badName": "Type a valid Chess.com username.",
+  "an.loading": "Looking for games…",
+  "an.noGames": "No finished games found.",
+  "an.notFound": "Player not found on Chess.com.",
+  "an.error": "Could not reach Chess.com. Try again in a moment.",
+  "an.pick": "Games of {user}. Pick one to analyze.",
+  "an.white": "White",
+  "an.black": "Black",
+  "an.whiteShort": "White",
+  "an.blackShort": "Black",
+  "an.tc.bullet": "Bullet",
+  "an.tc.blitz": "Blitz",
+  "an.tc.rapid": "Rapid",
+  "an.tc.daily": "Daily",
+  "an.win": "Win",
+  "an.loss": "Loss",
+  "an.draw": "Draw",
+  "an.engineError": "Stockfish stopped responding. Reload the page and try again.",
+  "an.analyzing": "Analyzing: {n} of {total} positions…",
+  "an.done": "Analysis complete.",
+  "an.opening": "Opening:",
+  "an.start": "Starting position. Use the arrows to step through the game.",
+  "an.waiting": "{san} — waiting for the analysis…",
+  "an.isBook": "{san} is a book move.",
+  "an.isGood": "{san}: {cls}.",
+  "an.bestWas": "{san}: {cls}. Best was {best}.",
   "cls.brilliant": "Brilliant",
   "cls.great": "Great",
   "cls.best": "Best",
@@ -163,8 +242,13 @@ const EN = {
 
 const listeners = []
 let lang = 'en'
+// Key prefix of the page title and description ("meta" on the home page).
+const META = document.body.dataset.i18nMeta || 'meta'
 
 export const t = (key) => (lang === 'pt' ? PT[key] : EN[key]) ?? EN[key]
+/** Fills {name} placeholders of a text. */
+export const tf = (key, vars) => t(key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '')
+export const currentLang = () => lang
 export const onLangChange = (fn) => listeners.push(fn)
 
 function detect() {
@@ -181,8 +265,9 @@ function apply(next) {
   document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en'
   document.querySelectorAll('[data-i18n]').forEach((el) => (el.innerHTML = t(el.dataset.i18n)))
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)))
-  document.title = t('meta.title')
-  document.querySelector('meta[name="description"]').content = t('meta.description')
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => (el.placeholder = t(el.dataset.i18nPlaceholder)))
+  document.title = t(META + '.title')
+  document.querySelector('meta[name="description"]').content = t(META + '.description')
   document.querySelectorAll('[data-lang]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.lang === lang))
   listeners.forEach((fn) => fn())
 }
@@ -191,8 +276,9 @@ export function initI18n() {
   // Keep the English text from the HTML so it can be restored.
   document.querySelectorAll('[data-i18n]').forEach((el) => (EN[el.dataset.i18n] = el.innerHTML))
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => (EN[el.dataset.i18nAria] = el.getAttribute('aria-label')))
-  EN['meta.title'] = document.title
-  EN['meta.description'] = document.querySelector('meta[name="description"]').content
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => (EN[el.dataset.i18nPlaceholder] = el.placeholder))
+  EN[META + '.title'] = document.title
+  EN[META + '.description'] = document.querySelector('meta[name="description"]').content
   document.querySelectorAll('[data-lang]').forEach((b) => b.addEventListener('click', () => {
     try { localStorage.setItem(KEY, b.dataset.lang) } catch { /* the choice lasts for this visit */ }
     if (b.dataset.lang !== lang) apply(b.dataset.lang)

@@ -7,14 +7,13 @@ import Lenis from 'lenis'
 import { initHero } from './demo/hero.js'
 import { initPlayground } from './demo/playground.js'
 import { initI18n, onLangChange, t } from './i18n.js'
+import { CLS } from './classes.js'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]
 
 /* ---- feature ticker ---- */
-// Grey ramp: the brighter the badge, the better the move.
-const CLS = [['!!', 'brilliant', '#f8f9fa', '#212529'], ['!', 'great', '#e9ecef', '#212529'], ['★', 'best', '#dee2e6', '#212529'], ['👍', 'excellent', '#ced4da', '#212529'], ['✓', 'good', '#adb5bd', '#212529'], ['📖', 'book', '#6c757d', '#fff'], ['?!', 'inaccuracy', '#6c757d', '#fff'], ['?', 'mistake', '#495057', '#fff'], ['✗', 'miss', '#495057', '#fff'], ['??', 'blunder', '#212529', '#fff']]
 function renderTicker() {
   document.getElementById('track').innerHTML = [...CLS, ...CLS].map(([s, key, bg, fg]) => `<span class="chip"><span class="s" style="background:${bg};color:${fg}">${s}</span>${t('cls.' + key)}</span>`).join('')
 }

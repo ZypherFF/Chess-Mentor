@@ -6,5 +6,10 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: './',
   plugins: [tailwindcss()],
-  build: { target: 'es2020', assetsInlineLimit: 0 },
+  build: {
+    target: 'es2022',
+    assetsInlineLimit: 0,
+    // Two pages: the home page and the game analyzer.
+    rollupOptions: { input: { main: 'index.html', analyzer: 'analyzer.html' } },
+  },
 })
