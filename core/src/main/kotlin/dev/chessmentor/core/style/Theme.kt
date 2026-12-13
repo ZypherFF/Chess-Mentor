@@ -4,7 +4,7 @@ import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.i18n.Tr
 import dev.chessmentor.core.review.MoveClass
 
-/** Cada cor que o jogador pode personalizar. */
+/** Every color the player can customize. */
 enum class ColorSlot(private val groupTr: Tr, private val labelTr: Tr) {
     ARROW_BEST(L.tr("Arrows", "Setas", "Flechas"), L.tr("Best move", "Melhor lance", "Mejor jugada")),
     ARROW_SECOND(L.tr("Arrows", "Setas", "Flechas"), L.tr("2nd best move", "2º melhor lance", "2.ª mejor jugada")),
@@ -40,7 +40,7 @@ enum class ArrowStyle(private val tr: Tr) {
     val label: String get() = tr.get()
 }
 
-/** Como os selos de classificação (Brilliant … Blunder) são coloridos. */
+/** How the classification badges (Brilliant … Blunder) are colored. */
 enum class BadgePalette(private val tr: Tr) {
     CLASSIC(L.tr("Classic", "Clássica", "Clásica")),
     NEON(L.tr("Neon", "Neon", "Neón")),
@@ -65,7 +65,7 @@ data class Theme(
     fun withColors(overrides: Map<ColorSlot, Int>): Theme =
         if (overrides.isEmpty()) this else copy(colors = colors + overrides)
 
-    /** Cor do selo de uma classificação, conforme a paleta do tema. */
+    /** Badge color of a classification, according to the theme palette. */
     fun classColor(cls: MoveClass): Int {
         val base = cls.argb.toInt()
         return when (badgePalette) {
@@ -73,7 +73,7 @@ data class Theme(
             BadgePalette.NEON -> ColorMath.tune(base, 1.15f, 1.15f)
             BadgePalette.PASTEL -> ColorMath.lighten(ColorMath.tune(base, 0.75f, 1f), 0.25f)
             BadgePalette.MONO -> {
-                // Bom → claro, ruim → escuro; erros graves mantêm um toque de vermelho para não se perderem.
+                // Good = light, bad = dark; serious mistakes keep a touch of red so they stand out.
                 val g = ColorMath.gray(ColorMath.tune(base, 1f, 1f))
                 if (cls == MoveClass.BLUNDER || cls == MoveClass.MISTAKE || cls == MoveClass.MISS) ColorMath.mix(g, 0xFFE5484D.toInt(), 0.7f) else g
             }
@@ -82,7 +82,7 @@ data class Theme(
 }
 
 object ThemePresets {
-    /** Monta todos os 20 slots a partir de uma paleta enxuta, mantendo os temas consistentes. */
+    /** Builds all 20 slots from a small palette, keeping themes consistent. */
     private fun build(
         id: String, name: Tr, emoji: String,
         bg: Int, surface: Int, text: Int, muted: Int,

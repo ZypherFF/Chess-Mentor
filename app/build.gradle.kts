@@ -13,14 +13,14 @@ android {
         targetSdk = 35
         versionCode = 4
         versionName = "0.4.0"
-        // O Stockfish oficial para Android é ARM 64 bits.
+        // The official Android Stockfish build is 64-bit ARM.
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Uso pessoal: assina com a chave de debug para instalar direto.
+            // Signed with the debug key so the APK can be sideloaded directly.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -32,7 +32,7 @@ android {
     kotlinOptions { jvmTarget = "17" }
 
     packaging {
-        // Mantém libstockfish.so extraído em nativeLibraryDir (precisamos executá-lo como processo).
+        // Keeps libstockfish.so extracted in nativeLibraryDir (it runs as a separate process).
         jniLibs { useLegacyPackaging = true }
     }
 }

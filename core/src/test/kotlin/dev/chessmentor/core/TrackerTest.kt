@@ -23,10 +23,10 @@ class TrackerTest {
         assertEquals(TrackResult.Unchanged, t.update(occ(start)))
         val r1 = t.update(occ(start.after("e2e4")))
         assertEquals(TrackResult.Moved(listOf(Move.parseUci("e2e4"))), r1)
-        // Nosso lance e a resposta do bot entre dois quadros:
+        // Our move and the bot's reply between two frames:
         val r2 = t.update(occ(start.after("e2e4", "e7e5", "g1f3")))
         assertIs<TrackResult.Moved>(r2)
-        // Peças são deduzidas: a casa f3 tem um CAVALO, mesmo a visão só vendo "peça branca".
+        // Piece types are deduced: f3 holds a KNIGHT even though vision only sees "white piece".
         assertEquals(Piece.KNIGHT, t.position[Square.parse("f3")])
     }
 
@@ -52,11 +52,11 @@ class TrackerTest {
         val start = Position.fromFen("8/1P4k1/8/8/8/8/6K1/8 w - - 0 1")
         val t = PositionTracker()
         t.reset(start)
-        // Sub-promoção a cavalo: a ocupação é igual à da dama; ficam várias hipóteses.
+        // Knight underpromotion: same occupancy as a queen, so several hypotheses remain.
         val afterPromo = start.after("b7b8n", "g7g6")
         assertIs<TrackResult.Moved>(t.update(occ(afterPromo)))
         assertTrue(t.ambiguous)
-        // Só um cavalo vai de b8 para c6:
+        // Only one knight can go from b8 to c6:
         val r = t.update(occ(afterPromo.after("b8c6")))
         assertIs<TrackResult.Moved>(r)
         assertEquals(Piece.KNIGHT, t.position[Square.parse("c6")])

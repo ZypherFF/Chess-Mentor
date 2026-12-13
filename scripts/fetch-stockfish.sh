@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Baixa o Stockfish oficial para Android (ARM64) e o coloca no APK como libstockfish.so.
-# O Android só deixa executar binários que vêm em nativeLibraryDir, por isso o nome "lib*.so".
+# Downloads the official Android (ARM64) Stockfish and places it in the APK as libstockfish.so.
+# Android only runs binaries from nativeLibraryDir, hence the "lib*.so" name.
 set -euo pipefail
 
 VERSION="${1:-sf_17.1}"
@@ -10,10 +10,10 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 URL="https://github.com/official-stockfish/Stockfish/releases/download/$VERSION/stockfish-android-armv8.tar"
-echo "Baixando $URL"
+echo "Downloading $URL"
 curl -fSL -o "$TMP/sf.tar" "$URL"
 tar -xf "$TMP/sf.tar" -C "$TMP"
 mkdir -p "$DEST"
 cp "$TMP/stockfish/stockfish-android-armv8" "$DEST/libstockfish.so"
 chmod +x "$DEST/libstockfish.so"
-echo "Stockfish instalado em $DEST/libstockfish.so"
+echo "Stockfish installed at $DEST/libstockfish.so"

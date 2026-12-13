@@ -17,8 +17,8 @@ import dev.chessmentor.core.render.OverlayPainter
 import dev.chessmentor.core.style.StyleSettings
 
 /**
- * Prévia ao vivo: um tabuleiro de mentira (cores do Chess.com) com o MESMO desenhista do overlay real
- * por cima — o que aparece aqui é o que aparece na partida, animações incluídas.
+ * Live preview: a mock board drawn with the same painter as the real overlay,
+ * so what shows here is what shows in the game, animations included.
  */
 class StylePreviewView(context: Context) : View(context) {
     private val painter = OverlayPainter()
@@ -31,7 +31,7 @@ class StylePreviewView(context: Context) : View(context) {
     private var sceneStart = SystemClock.uptimeMillis()
     private var autoIndex = 0
 
-    /** null = alterna sozinha entre as cenas. */
+    /** null = cycle through the scenes automatically. */
     var scene: DemoScene? = null
         set(v) { field = v; replay() }
 
@@ -40,7 +40,6 @@ class StylePreviewView(context: Context) : View(context) {
         invalidate()
     }
 
-    /** Repete a animação da cena atual do começo. */
     fun replay() {
         painter.reset()
         sceneStart = SystemClock.uptimeMillis()
@@ -61,7 +60,6 @@ class StylePreviewView(context: Context) : View(context) {
         val top = w * 0.02f
         val sq = size / 8f
 
-        // tabuleiro
         for (r in 0 until 8) for (c in 0 until 8) {
             fill.color = if ((r + c) % 2 == 0) 0xFFEEEED2.toInt() else 0xFF769656.toInt()
             canvas.drawRect(left + c * sq, top + r * sq, left + (c + 1) * sq, top + (r + 1) * sq, fill)
@@ -71,7 +69,7 @@ class StylePreviewView(context: Context) : View(context) {
             if (p != 0) drawPiece(canvas, Piece.type(p), Piece.sideOf(p) == Side.WHITE, left + Square.file(s) * sq, top + (7 - Square.rank(s)) * sq, sq)
         }
 
-        // cena (automática: troca a cada 4,5 s)
+        // Scene (automatic mode changes it every 4.5 s).
         val chosen = scene
         if (chosen == null && now - sceneStart > 4500) {
             autoIndex++

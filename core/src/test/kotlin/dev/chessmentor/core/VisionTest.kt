@@ -19,9 +19,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Desenha uma tela "parecida" com o app: fundo escuro, barras de jogador, tabuleiro verde/creme,
- * coordenadas nos cantos, destaque amarelo do último lance e peças estilizadas
- * (brancas: preenchimento claro com contorno escuro; pretas: preenchimento escuro com brilho claro).
+ * Draws an app-like screen: dark background, player bars, green/cream board, corner
+ * coordinates, yellow last-move highlight and stylized pieces (white: light fill with dark
+ * outline; black: dark fill with a light glint).
  */
 object FakeScreen {
     val LIGHT = Colors.rgb(235, 236, 208)
@@ -43,7 +43,7 @@ object FakeScreen {
         fun fill(x0: Int, y0: Int, x1: Int, y1: Int, c: Int) {
             for (y in maxOf(0, y0) until minOf(height, y1)) for (x in maxOf(0, x0) until minOf(width, x1)) px[y * width + x] = c
         }
-        // Barras de jogadores e botões.
+        // Player bars and buttons.
         fill(20, board.top - 120, 500, board.top - 30, Colors.rgb(70, 68, 65))
         fill(20, board.bottom + 30, 500, board.bottom + 120, Colors.rgb(70, 68, 65))
         fill(0, height - 200, width, height, Colors.rgb(38, 37, 34))
@@ -56,7 +56,7 @@ object FakeScreen {
             val x0 = board.left + col * sq
             val y0 = board.top + row * sq
             fill(x0, y0, x0 + sq, y0 + sq, c)
-            // Coordenadas desenhadas nos cantos (como no app).
+            // Coordinates drawn in the corners, as in the app.
             val text = if (light) DARK else LIGHT
             if (col == 0) fill(x0 + 4, y0 + 4, x0 + 18, y0 + 26, text)
             if (row == 7) fill(x0 + sq - 20, y0 + sq - 28, x0 + sq - 6, y0 + sq - 6, text)
@@ -64,7 +64,7 @@ object FakeScreen {
             if (p != 0) drawPiece(px, width, x0, y0, sq, white = p > 0, size = abs(p))
         }
         if (arrow != null) {
-            // Seta semitransparente do overlay (vermelha), para testar a máscara.
+            // Semi-transparent red overlay arrow, to test the mask.
             val (from, to) = arrow
             val (fx, fy) = center(board, from, whiteBottom)
             val (tx, ty) = center(board, to, whiteBottom)
@@ -103,7 +103,7 @@ object FakeScreen {
             }
             px[y * width + x] = c
         }
-        // "Cabeça" da peça — chega perto do topo da casa como reis e damas reais.
+        // Piece "head": reaches near the top of the square, like real kings and queens.
         val headR = sq * 0.1
         val hy = y0 + sq * 0.2
         for (y in y0 until y0 + sq / 2) for (x in x0 until x0 + sq) {
@@ -142,7 +142,7 @@ class VisionTest {
             assertEquals(whiteBottom, reader.whiteAtBottom)
             val p = Position.fromFen("r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4")
             val occ = reader.read(FakeScreen.render(p, board = rect, whiteBottom = whiteBottom, lastMove = Move.parseUci("g8f6")), rect)
-            assertTrue(occ.contentEquals(p.occupancy()), "orientação brancas embaixo=$whiteBottom")
+            assertTrue(occ.contentEquals(p.occupancy()), "orientation white at bottom=$whiteBottom")
         }
     }
 
@@ -157,7 +157,7 @@ class VisionTest {
         val (tx, ty) = FakeScreen.center(rect, e4, true)
         val mask = ShapeMask(segments = listOf(floatArrayOf(fx.toFloat(), fy.toFloat(), tx.toFloat(), ty.toFloat(), 14f)))
         val occ = reader.read(frame, rect, mask)
-        // e3 está vazia, mesmo com a seta passando por cima dela.
+        // e3 is empty even with the arrow crossing it.
         assertEquals(0, occ[Square.parse("e3")])
         assertEquals(0, occ[e4])
     }

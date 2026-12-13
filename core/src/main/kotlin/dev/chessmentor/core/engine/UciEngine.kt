@@ -8,14 +8,14 @@ import java.io.OutputStream
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
 
-/** Qualquer fonte de análise: Stockfish local, outra engine UCI ou uma API remota. */
+/** Any analysis source: local Stockfish, another UCI engine or a remote API. */
 interface ChessEngine : AutoCloseable {
     val name: String
     fun newGame() {}
 
     /**
-     * Analisa a posição de forma bloqueante. [onUpdate] recebe resultados parciais
-     * (útil para a barra de avaliação ir se atualizando). Pode ser interrompida com [stop].
+     * Blocking analysis. [onUpdate] receives partial results, so the evaluation bar
+     * can update as it goes. Can be interrupted with [stop].
      */
     fun analyze(
         fen: String,
@@ -30,7 +30,7 @@ interface ChessEngine : AutoCloseable {
 
 class EngineException(message: String) : RuntimeException(message)
 
-/** Engine que fala UCI por streams (processo local, socket, etc.). */
+/** Engine that speaks UCI over streams (local process, socket, etc.). */
 class UciEngine(
     input: InputStream,
     output: OutputStream,
@@ -82,7 +82,7 @@ class UciEngine(
         sync()
     }
 
-    /** Envia "isready" e descarta tudo até "readyok". */
+    /** Sends "isready" and discards everything until "readyok". */
     fun sync() {
         send("isready")
         waitFor { it == "readyok" }
@@ -125,14 +125,14 @@ class UciEngine(
             if (info.isBound) continue
             if (info.multipv == 1 && info.depth > depth) depth = info.depth
             byPv[info.multipv] = PvLine(info.multipv, info.depth, info.score!!.forSide(side), info.pv)
-            // Emite quando a linha principal termina uma nova profundidade.
+            // Emit when the main line finishes a new depth.
             if (info.multipv == multiPv.coerceAtMost(byPv.size) && depth != lastEmittedDepth) {
                 lastEmittedDepth = depth
                 onUpdate(Analysis(fen, depth, byPv.values.toList(), byPv[1]?.bestMove, false))
             }
         }
         @Suppress("UNREACHABLE_CODE")
-        error("inalcançável")
+        error("unreachable")
     }
 
     override fun stop() = send("stop")
@@ -151,10 +151,10 @@ class UciEngine(
     }
 
     private fun next(timeout: Long = timeoutMs): String {
-        val l = lines.poll(timeout, TimeUnit.MILLISECONDS) ?: throw EngineException("engine não respondeu")
+        val l = lines.poll(timeout, TimeUnit.MILLISECONDS) ?: throw EngineException("engine did not respond")
         if (l === EOF) {
             lines.put(EOF)
-            throw EngineException("engine encerrou")
+            throw EngineException("engine exited")
         }
         return l
     }
@@ -166,7 +166,7 @@ class UciEngine(
     companion object {
         private val EOF = String(charArrayOf('\u0000'))
 
-        /** Inicia um executável UCI (ex.: o binário do Stockfish). */
+        /** Starts a UCI executable (e.g. the Stockfish binary). */
         fun launch(executable: File, options: Map<String, Any> = emptyMap()): UciEngine {
             val proc = ProcessBuilder(executable.absolutePath).redirectErrorStream(true).start()
             val engine = UciEngine(proc.inputStream, proc.outputStream, onClose = {

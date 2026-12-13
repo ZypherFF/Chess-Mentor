@@ -11,7 +11,7 @@ import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.review.Hanging
 import dev.chessmentor.core.review.WinChance
 
-/** Quanto o overlay revela. Cada nível inclui os anteriores. */
+/** How much the overlay reveals. Each level includes the previous ones. */
 enum class HintLevel(private val en: String, private val pt: String, private val es: String) {
     OFF("Off", "Desligado", "Apagado"),
     EVAL_ONLY("Evaluation only", "Só avaliação", "Solo evaluación"),
@@ -22,14 +22,14 @@ enum class HintLevel(private val en: String, private val pt: String, private val
     val label: String get() = L.t(en, pt, es)
 }
 
-/** O que o overlay deve desenhar para a posição atual. */
+/** What the overlay should draw for the current position. */
 data class Advice(
     val arrows: List<Arrow>,
-    /** Casas a destacar (peça a mover, no nível PIECE). */
+    /** Squares to highlight (piece to move, at the PIECE level). */
     val highlights: List<Int>,
-    /** Peças do jogador que estão penduradas (alerta vermelho). */
+    /** The player's hanging pieces (red alert). */
     val danger: List<Int>,
-    /** Peças do adversário que podem ser capturadas com ganho (alerta verde). */
+    /** Opponent pieces that can be captured with gain (green alert). */
     val opportunities: List<Int>,
     val message: String?,
 )
@@ -38,8 +38,8 @@ data class Arrow(val from: Int, val to: Int, val rank: Int, val label: String? =
 
 object Coach {
     /**
-     * Monta a dica para [pos] do ponto de vista de [player].
-     * [analysis] pode ser nula (engine ainda calculando).
+     * Builds the hint for [pos] from [player]'s point of view.
+     * [analysis] may be null while the engine is still thinking.
      */
     fun advise(
         pos: Position,
@@ -75,8 +75,8 @@ object Coach {
     }
 
     /**
-     * Peças do jogador em perigo. Na vez do adversário (logo depois do nosso lance),
-     * é o que acabamos de deixar pendurado — o alerta de "capivarada".
+     * The player's pieces in danger. On the opponent's turn, right after our move,
+     * this is what we just left hanging: the blunder alert.
      */
     fun dangerFor(pos: Position, player: Side): List<Int> = Hanging.pieces(pos, player)
 

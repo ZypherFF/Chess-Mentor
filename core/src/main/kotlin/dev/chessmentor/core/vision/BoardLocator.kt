@@ -6,17 +6,15 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * Encontra o tabuleiro 8x8 num quadro de tela sem depender do tema de cores.
+ * Finds the 8x8 board in a screen frame regardless of the color theme.
  *
- * Ideia: em linhas que cortam a faixa livre de peças (topo/base de cada casa, ou
- * fileiras vazias), a linha de pixels vira 8 "faixas" de mesma largura alternando
- * claro/escuro. Coletamos essas linhas, agrupamos por (x inicial, largura) e
- * deduzimos o quadrado do tabuleiro.
+ * Pixel rows that cross a piece-free band form 8 equal-width stripes alternating light and
+ * dark. Those rows are grouped by (start x, width) to deduce the board square.
  */
 class BoardLocator(
-    /** Diferença máxima por canal para dois pixels pertencerem à mesma faixa. */
+    /** Maximum per-channel difference for two pixels to be in the same stripe. */
     private val colorTolerance: Int = 24,
-    /** Menor tabuleiro aceito, como fração do menor lado da tela. */
+    /** Smallest accepted board, as a fraction of the screen's shorter side. */
     private val minBoardFraction: Float = 0.4f,
 ) {
     private data class Run(val start: Int, var length: Int, val color: Int)
@@ -32,7 +30,7 @@ class BoardLocator(
         }
         if (hits.size < 4) return null
 
-        // Agrupa por x0 e largura parecidos; escolhe o maior grupo.
+        // Group by similar x0 and width; pick the largest group.
         val groups = mutableListOf<MutableList<Hit>>()
         for (h in hits.sortedBy { it.square }) {
             val g = groups.firstOrNull { grp ->
@@ -47,7 +45,7 @@ class BoardLocator(
         val left = best.map { it.x0 }.sorted()[best.size / 2]
         val minY = best.minOf { it.y }
         val maxY = best.maxOf { it.y }
-        // Exigir cobertura vertical: as linhas boas devem se espalhar por boa parte do tabuleiro.
+        // Require vertical coverage: good rows must spread over much of the board.
         if (maxY - minY < size * 0.5f) return null
         val top = if (abs((maxY - minY) - size) <= square * 0.35f) {
             ((minY + maxY + rowStep) / 2f - size / 2f).roundToInt()
@@ -57,7 +55,7 @@ class BoardLocator(
         return if (verify(frame, rect, mask)) rect else null
     }
 
-    /** Uma linha contém 8 faixas consecutivas de largura igual alternando claro/escuro? */
+    /** Does a row contain 8 consecutive equal-width stripes alternating light and dark? */
     private fun findCheckerRow(frame: RgbFrame, y: Int, minSquare: Float): Hit? {
         val runs = runs(frame, y)
         if (runs.size < 8) return null
@@ -73,14 +71,14 @@ class BoardLocator(
                 if (abs(r.length - w) > tol) { ok = false; break }
                 total += r.length
                 if (k > 0) {
-                    // Alternância clara/escura: a diferença de luminância troca de sinal a cada casa.
+                    // Light/dark alternation: the luminance difference flips sign at every square.
                     val diff = Colors.lum(r.color) - Colors.lum(runs[i + k - 1].color)
                     if (diff == 0 || (lastDiff != 0 && (diff > 0) == (lastDiff > 0))) { ok = false; break }
                     lastDiff = diff
                 }
             }
             if (!ok) continue
-            // Casas de mesma paridade devem ter cores parecidas (permitindo até 2 destacadas).
+            // Same-parity squares must have similar colors (up to 2 highlighted ones allowed).
             var mismatches = 0
             for (k in 2 until 8) {
                 if (Colors.maxChannelDist(runs[i + k].color, runs[i + k - 2].color) > colorTolerance * 2) mismatches++
@@ -105,7 +103,7 @@ class BoardLocator(
             }
         }
         out += Run(start, frame.width - start, frame.pixels[base + (start + frame.width) / 2])
-        // Funde faixas minúsculas (anti-aliasing, coordenadas desenhadas) na anterior.
+        // Merge tiny stripes (anti-aliasing, drawn coordinates) into the previous one.
         val merged = ArrayList<Run>()
         for (r in out) {
             if (r.length <= 3 && merged.isNotEmpty()) merged.last().length += r.length
@@ -117,15 +115,15 @@ class BoardLocator(
     }
 
     /**
-     * Confere o padrão xadrez amostrando o fundo de cada casa. Casas cujo fundo está
-     * encoberto (máscara do overlay) são ignoradas. Barato: dá para rodar a cada quadro.
+     * Checks the checkerboard pattern by sampling square backgrounds, ignoring masked squares.
+     * Cheap enough to run on every frame.
      */
     fun verify(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): Boolean =
         check(frame, rect, mask) == BoardCheck.VISIBLE
 
     /**
-     * Como [verify], mas distingue "tabuleiro sumiu" de "tabuleiro encoberto pelo nosso
-     * próprio overlay" (ex.: gaveta aberta) — no segundo caso não devemos procurar de novo.
+     * Like [verify], but tells "board gone" apart from "board covered by our own overlay"
+     * (e.g. open drawer); in the latter case we must not search again.
      */
     fun check(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): BoardCheck {
         if (rect.left < 0 || rect.top < 0 || rect.right > frame.width || rect.bottom > frame.height) return BoardCheck.GONE
@@ -135,7 +133,7 @@ class BoardLocator(
         }
         val seen = (0 until 64).filter { lums[it] != null }
         if (seen.size < 40) return BoardCheck.OCCLUDED
-        // Paridade (col+row) par = casa clara (o canto superior esquerdo é sempre claro).
+        // Even (col+row) = light square (the top-left corner is always light).
         val even = seen.filter { ((it % 8) + (it / 8)) % 2 == 0 }.map { lums[it]!! }.sorted()
         val odd = seen.filter { ((it % 8) + (it / 8)) % 2 == 1 }.map { lums[it]!! }.sorted()
         if (even.isEmpty() || odd.isEmpty()) return BoardCheck.GONE

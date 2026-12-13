@@ -10,24 +10,24 @@ sealed class TrackResult {
     data object Unchanged : TrackResult()
     data object NewGame : TrackResult()
     data class Moved(val moves: List<Move>) : TrackResult()
-    /** A tela mudou de um jeito que nenhum lance legal explica (animação, arrasto, menu...). */
+    /** The screen changed in a way no legal move explains (animation, drag, menu...). */
     data object Unexplained : TrackResult()
 }
 
 /**
- * Mantém a partida a partir do que a visão enxerga.
+ * Keeps the game from what the vision code sees.
  *
- * A visão só precisa dizer "vazia / peça branca / peça preta" por casa: o tipo de cada
- * peça vem da própria partida, porque procuramos o lance legal (ou par de lances, se o
- * bot respondeu entre dois quadros) que leva à ocupação observada.
+ * Vision only reports "empty / white piece / black piece" per square; piece types come from
+ * the game itself, by finding the legal move (or pair of moves, if the bot replied between
+ * frames) that produces the observed occupancy.
  *
- * Ambiguidades (ex.: promoção a dama ou a cavalo têm a mesma ocupação) viram hipóteses
- * paralelas; lances seguintes que só uma delas explica eliminam as outras.
+ * Ambiguities (queen and knight promotions look the same) become parallel hypotheses,
+ * which later moves eliminate.
  */
 class PositionTracker(private val maxHypotheses: Int = 8) {
     private var hypotheses: List<Game> = listOf(Game())
 
-    /** Hipótese principal (prefere promoção a dama). */
+    /** Main hypothesis (prefers queen promotion). */
     val game: Game get() = hypotheses.first()
     val position: Position get() = game.current
     val ambiguous: Boolean get() = hypotheses.size > 1
@@ -37,10 +37,9 @@ class PositionTracker(private val maxHypotheses: Int = 8) {
     }
 
     /**
-     * [highlight]: casas com o destaque do último lance que o app desenha (origem e destino).
-     * Quando há exatamente 2, viram uma prova forte: o último lance da partida rastreada
-     * tem que bater com elas. Isso detecta lances feitos embaixo da seta do overlay e
-     * impede que o rastreador "invente" um lance e erre de quem é a vez.
+     * [highlight]: the last-move squares highlighted by the app. When there are exactly 2, the
+     * last tracked move must match them. This detects moves made under an overlay arrow and
+     * keeps the tracker from inventing a move and getting the turn wrong.
      */
     fun update(observed: IntArray, highlight: Set<Int>? = null, maxDepth: Int = 2): TrackResult {
         require(observed.size == 64)
@@ -60,7 +59,7 @@ class PositionTracker(private val maxHypotheses: Int = 8) {
             val next = extend(depth, observed)
             if (next.isEmpty()) continue
             val withHl = next.filter { lastMoveMatches(it, hl) }
-            // Sem casas encobertas a ocupação já é confiável; com casas encobertas exigimos o destaque.
+            // With no covered squares occupancy is reliable; otherwise require the highlight.
             val chosen = when {
                 withHl.isNotEmpty() -> withHl
                 hl == null || fullyVisible -> next
@@ -70,7 +69,7 @@ class PositionTracker(private val maxHypotheses: Int = 8) {
             hypotheses = chosen
             return TrackResult.Moved(chosen.first().moves.takeLast(depth))
         }
-        // A ocupação bate mas o destaque não (ex.: casa selecionada pelo toque): nada mudou de fato.
+        // Occupancy matches but the highlight does not (e.g. a tapped square): nothing changed.
         if (matching.isNotEmpty()) {
             hypotheses = matching
             return TrackResult.Unchanged
@@ -82,7 +81,7 @@ class PositionTracker(private val maxHypotheses: Int = 8) {
         if (hl == null) return true
         val m = g.moves.lastOrNull() ?: return false
         if (setOf(m.from, m.to) == hl) return true
-        // Roque: alguns temas destacam rei e torre.
+        // Castling: some themes highlight the king and the rook.
         val before = g.positions[g.positions.size - 2]
         if (Piece.type(before[m.from]) == Piece.KING && kotlin.math.abs(m.to - m.from) == 2) {
             val rookFrom = if (m.to > m.from) m.from + 3 else m.from - 4
@@ -128,7 +127,7 @@ class PositionTracker(private val maxHypotheses: Int = 8) {
 
     companion object {
         fun matches(observed: IntArray, pos: Position): Boolean {
-            // (UNKNOWN casa com qualquer coisa)
+            // (UNKNOWN matches anything)
             for (sq in 0 until 64) {
                 val o = observed[sq]
                 if (o == Occ.UNKNOWN) continue
@@ -141,8 +140,8 @@ class PositionTracker(private val maxHypotheses: Int = 8) {
 }
 
 /**
- * Só repassa uma observação depois que ela se repete [required] vezes seguidas —
- * filtra quadros de animação e peças sendo arrastadas.
+ * Forwards an observation only after [required] identical repeats, which filters out
+ * animation frames and dragged pieces.
  */
 class Stabilizer(private val required: Int = 2) {
     private var last: String? = null
@@ -150,7 +149,7 @@ class Stabilizer(private val required: Int = 2) {
 
     fun offer(observed: IntArray): IntArray? = offer(observed, observed.joinToString(","))
 
-    /** Versão genérica: [key] identifica a observação. */
+    /** Generic version: [key] identifies the observation. */
     fun <T> offer(value: T, key: String): T? {
         if (last == key) count++ else { last = key; count = 1 }
         return if (count == required) value else null

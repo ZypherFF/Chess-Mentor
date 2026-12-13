@@ -9,7 +9,7 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 
-/** Pequenas peças de interface montadas por código (o app não usa XML de layout). */
+/** Small UI pieces built in code (the app has no XML layouts). */
 class UiKit(val context: Context) {
     val d = context.resources.displayMetrics.density
     fun dp(v: Int) = (v * d).toInt()
@@ -33,7 +33,7 @@ class UiKit(val context: Context) {
         layoutParams = LinearLayout.LayoutParams(-2, -2).apply { setMargins(dp(3), dp(3), dp(3), dp(3)) }
     }
 
-    /** Botão de escolha (chip) com estado marcado/desmarcado. */
+    /** Choice chip with selected and unselected states. */
     fun chip(t: String, selected: Boolean, accent: Int, surface: Int, text: Int, onClick: () -> Unit) = TextView(context).apply {
         this.text = t; textSize = 13f; gravity = Gravity.CENTER
         setTextColor(if (selected) readable(accent) else text)

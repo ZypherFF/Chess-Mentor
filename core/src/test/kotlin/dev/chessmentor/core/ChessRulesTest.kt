@@ -16,7 +16,7 @@ class ChessRulesTest {
         return moves.sumOf { perft(p.play(it), depth - 1) }
     }
 
-    // Valores de referência: https://www.chessprogramming.org/Perft_Results
+    // Reference values: https://www.chessprogramming.org/Perft_Results
     @Test fun perftStart() = assertEquals(197_281, perft(Position.start(), 4))
 
     @Test fun perftKiwipete() = assertEquals(

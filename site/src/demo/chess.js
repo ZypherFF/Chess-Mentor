@@ -1,4 +1,4 @@
-// Peças, tabuleiro e marcações que imitam o overlay real do app (setas, cantoneiras, selos).
+// Pieces, board and marks mimicking the app's overlay (arrows, corners, badges).
 const FEN = 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R'
 const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟︎' }
 const NS = 'http://www.w3.org/2000/svg'
@@ -21,7 +21,7 @@ const el = (tag, attrs = {}, parent) => {
   return e
 }
 
-/** Monta as 64 casas e as peças da posição de demonstração. Devolve {casa: elemento}. */
+/** Builds the 64 squares and pieces of the demo position. Returns {square: element}. */
 export function buildBoard(boardEl, piecesEl) {
   boardEl.innerHTML = ''
   for (let r = 0; r < 8; r++)
@@ -50,14 +50,14 @@ export function buildBoard(boardEl, piecesEl) {
   return map
 }
 
-/** Tamanho da fonte das peças acompanha a largura do tabuleiro. */
+/** Piece font size follows the board width. */
 export function sizePieces(boardEl, piecesEl) {
   const fit = () => piecesEl.style.setProperty('--pfs', (boardEl.clientWidth / 8) * 0.82 + 'px')
   fit()
   new ResizeObserver(fit).observe(boardEl)
 }
 
-// Seta com o mesmo formato do app: sai da borda da peça e para antes do centro do destino.
+// Same arrow shape as the app: leaves the piece edge and stops before the target center.
 function arrowGeom(from, to, primary, thick = 1) {
   const a = center(from), b = center(to)
   const len = Math.hypot(b.x - a.x, b.y - a.y)
@@ -98,7 +98,7 @@ export function drawArrow(svg, from, to, color, { primary = false, style = 'soli
   return grp
 }
 
-/** Cantoneiras de alerta (peça pendurada / captura grátis). */
+/** Alert corners (hanging piece / free capture). */
 export function brackets(svg, name, color) {
   const c = center(name), h = 46, L = 21, t = 7
   const grp = el('g', { class: 'brackets' }, svg)
@@ -122,11 +122,11 @@ const starPath = (cx, cy, r) => {
   return d + 'Z'
 }
 
-/** Selo do lance com estrelinhas. */
+/** Move badge with sparkles. */
 export function badge(svg, name, color, sym) {
   const c = center(name), bx = c.x + 36, by = c.y - 36
   const grp = el('g', {}, svg)
-  const colors = ['#FFD60A', '#2FD1A5', '#FF6B8B', '#7C5CFF', '#4DB5FF']
+  const colors = ['#f8f9fa', '#e9ecef', '#ced4da', '#adb5bd', '#f8f9fa']
   for (let i = 0; i < 8; i++) {
     const ang = (i / 8) * Math.PI * 2, d = 70 + Math.random() * 25
     const s = el('path', { class: 'spark', d: starPath(bx, by, 9), fill: colors[i % 5] }, grp)

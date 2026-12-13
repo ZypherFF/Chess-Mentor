@@ -4,7 +4,7 @@ import android.content.Context
 import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.i18n.Lang
 
-/** Guarda o idioma escolhido e o aplica no [L] (inglês é o padrão). */
+/** Stores the chosen language and applies it to [L] (English is the default). */
 class LanguageStore(context: Context) {
     private val prefs = context.getSharedPreferences("mentor_lang", Context.MODE_PRIVATE)
 
@@ -15,6 +15,6 @@ class LanguageStore(context: Context) {
         L.lang = lang
     }
 
-    /** Chamado no início do processo (e antes de qualquer tela). */
+    /** Called at process start, before any screen. */
     fun apply() { L.lang = load() }
 }

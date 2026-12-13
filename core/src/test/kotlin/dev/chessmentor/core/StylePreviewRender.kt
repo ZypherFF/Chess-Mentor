@@ -14,7 +14,7 @@ import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** Gera folhas de contato com todos os temas em cada cena (build/style-previews). Só para olhar. */
+/** Generates contact sheets with every theme in every scene (build/style-previews), for visual checks. */
 class StylePreviewRender {
     @Test fun renderContactSheets() {
         val out = File("build/style-previews").apply { mkdirs() }

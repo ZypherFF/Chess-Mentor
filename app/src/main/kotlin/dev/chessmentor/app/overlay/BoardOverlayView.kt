@@ -10,19 +10,19 @@ import dev.chessmentor.core.session.OverlayState
 import dev.chessmentor.core.style.StyleSettings
 
 /**
- * Camada de tela inteira, que não recebe toques, desenhada por cima do tabuleiro do Chess.com.
- * Todo o desenho (tema, animações, geometria) vem do [OverlayPainter] do núcleo; esta view só
- * entrega o Canvas e agenda os quadros da animação (~30 fps, e só enquanto algo se mexe).
+ * Full-screen, touch-transparent layer drawn over the Chess.com board.
+ * All drawing comes from the core [OverlayPainter]; this view only provides the Canvas
+ * and schedules animation frames (~30 fps, and only while something is moving).
  */
 class BoardOverlayView(context: Context) : View(context) {
-    /** O que foi desenhado no último quadro, em coordenadas desta view. */
+    /** What was drawn in the last frame, in this view's coordinates. */
     @Volatile var shapes: OverlayShapes = OverlayShapes.EMPTY
         private set
 
     private val painter = OverlayPainter()
     private val gfx = AndroidGfx(resources.displayMetrics.density)
     private var state = OverlayState()
-    /** Multiplica coordenadas da captura para chegar em pixels de tela. */
+    /** Multiply capture coordinates by this to get screen pixels. */
     private var captureToScreen = 1f
     private val loc = IntArray(2)
     private val redraw = Runnable { invalidate() }
@@ -49,7 +49,7 @@ class BoardOverlayView(context: Context) : View(context) {
             shapes = OverlayShapes.EMPTY
             return
         }
-        // A janela pode não começar em (0,0) da tela (recortes de câmera): compensa.
+        // The window may not start at screen (0,0) because of camera cutouts: compensate.
         getLocationOnScreen(loc)
         val geom = BoardGeom(
             b.left * captureToScreen - loc[0], b.top * captureToScreen - loc[1],

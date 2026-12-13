@@ -1,6 +1,6 @@
 package dev.chessmentor.core.i18n
 
-/** Idiomas do app. O inglês é o padrão. */
+/** App languages. English is the default. */
 enum class Lang(val code: String, val nativeName: String, val flag: String) {
     EN("en", "English", "🇺🇸"),
     PT_BR("pt-BR", "Português (Brasil)", "🇧🇷"),
@@ -9,7 +9,7 @@ enum class Lang(val code: String, val nativeName: String, val flag: String) {
     companion object {
         val DEFAULT = EN
 
-        /** Aceita "pt-BR", "pt_br", "PT", "es-MX"… e cai no inglês quando não reconhece. */
+        /** Accepts "pt-BR", "pt_br", "PT", "es-MX"… and falls back to English. */
         fun fromCode(code: String?): Lang {
             val c = code?.lowercase()?.replace('_', '-') ?: return DEFAULT
             return entries.firstOrNull { it.code.lowercase() == c }
@@ -19,7 +19,7 @@ enum class Lang(val code: String, val nativeName: String, val flag: String) {
     }
 }
 
-/** Texto em três idiomas, resolvido no momento do uso (então acompanha a troca de idioma). */
+/** Text in three languages, resolved on use so it follows language changes. */
 class Tr(val en: String, val pt: String, val es: String) {
     fun get(lang: Lang = L.lang): String = when (lang) {
         Lang.EN -> en
@@ -29,7 +29,7 @@ class Tr(val en: String, val pt: String, val es: String) {
     override fun toString() = get()
 }
 
-/** Idioma ativo + atalhos de tradução. Trocar [lang] muda todo texto gerado dali em diante. */
+/** Active language and translation helpers. Changing [lang] affects all text generated afterwards. */
 object L {
     @Volatile var lang: Lang = Lang.DEFAULT
 

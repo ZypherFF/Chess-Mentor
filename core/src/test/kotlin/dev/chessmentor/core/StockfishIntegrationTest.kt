@@ -14,19 +14,19 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Roda só se houver um Stockfish instalado (STOCKFISH_PATH ou /usr/games/stockfish). */
+/** Runs only if Stockfish is installed (STOCKFISH_PATH or /usr/games/stockfish). */
 class StockfishIntegrationTest {
     private val binary = File(System.getenv("STOCKFISH_PATH") ?: "/usr/games/stockfish")
 
     @Test fun findsMateAndReviewsScholarsMate() {
-        assumeTrue(binary.canExecute(), "Stockfish não encontrado")
+        assumeTrue(binary.canExecute(), "Stockfish not found")
         UciEngine.launch(binary, mapOf("Threads" to 2, "Hash" to 64)).use { engine ->
             assertTrue(engine.name.startsWith("Stockfish"), engine.name)
             val mateIn1 = engine.analyze("r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR w KQkq - 4 4", SearchLimit.Depth(12), 2)
             assertEquals("f3f7", mateIn1.bestMove?.uci())
             assertEquals(Score.Mate(1), mateIn1.best?.score)
 
-            // Revisão completa do mate do pastor: 3...Nf6?? deve sair como capivarada.
+            // Full review of the Scholar's Mate: 3...Nf6?? must be a blunder.
             val game = Game()
             val review = GameReview()
             val classifier = MoveClassifier()

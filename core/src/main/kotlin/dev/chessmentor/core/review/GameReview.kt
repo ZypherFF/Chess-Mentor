@@ -5,12 +5,11 @@ import dev.chessmentor.core.chess.Side
 import dev.chessmentor.core.i18n.L
 
 /**
- * Livro de aberturas mínimo: prefixos de sequências conhecidas (em UCI).
- * Um lance é "Teoria" se a sequência até ele é prefixo de alguma linha.
- * Pode ser substituído por um livro maior (ex.: base ECO em TSV) na fase de aberturas.
+ * Minimal opening book: prefixes of known lines, in UCI.
+ * A move is "Book" if the sequence up to it is a prefix of some line.
  */
 class OpeningBook(lines: Map<String, String>) {
-    /** prefixo UCI -> nomes das aberturas que passam por ele */
+    /** UCI prefix -> names of the openings passing through it */
     private val prefixes = HashMap<String, MutableSet<String>>()
 
     init {
@@ -22,7 +21,7 @@ class OpeningBook(lines: Map<String, String>) {
 
     fun contains(moves: List<Move>): Boolean = moves.isNotEmpty() && key(moves) in prefixes
 
-    /** Nome da abertura: o prefixo mais longo da partida que leva a uma única abertura. */
+    /** Opening name: the longest prefix of the game that leads to a single opening. */
     fun name(moves: List<Move>): String? {
         for (n in moves.size downTo 1) {
             val names = prefixes[key(moves.take(n))] ?: continue
@@ -31,7 +30,7 @@ class OpeningBook(lines: Map<String, String>) {
         return null
     }
 
-    /** Nomes canônicos (inglês) -> (português, espanhol). */
+    /** Canonical English names -> (Portuguese, Spanish). */
     private val LOCAL = mapOf(
         "Ruy Lopez" to ("Ruy Lopez" to "Ruy López"),
         "Italian Game (Giuoco Piano)" to ("Italiana (Giuoco Piano)" to "Italiana (Giuoco Piano)"),
@@ -117,7 +116,7 @@ data class GameSummary(
     val opening: String?,
 )
 
-/** Agrega as revisões lance a lance de uma partida. */
+/** Aggregates the move-by-move reviews of a game. */
 class GameReview(private val book: OpeningBook = OpeningBook.DEFAULT) {
     private val _moves = mutableListOf<MoveReview>()
     val moves: List<MoveReview> get() = _moves
@@ -134,7 +133,7 @@ class GameReview(private val book: OpeningBook = OpeningBook.DEFAULT) {
         fun acc(side: Side): Double {
             val xs = _moves.filter { it.side == side }.map { it.accuracy }
             if (xs.isEmpty()) return 0.0
-            // Média entre aritmética e harmônica: pune erros graves mais que a média simples.
+            // Average of arithmetic and harmonic means: punishes serious mistakes more.
             val arithmetic = xs.average()
             val harmonic = xs.size / xs.sumOf { 1.0 / it.coerceAtLeast(1.0) }
             return (arithmetic + harmonic) / 2

@@ -4,7 +4,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 import kotlin.math.max
 
-/** Quadro capturado da tela, pixels ARGB (0xAARRGGBB), linha a linha. */
+/** A captured screen frame, ARGB (0xAARRGGBB) pixels, row by row. */
 class RgbFrame(val width: Int, val height: Int, val pixels: IntArray) {
     init {
         require(pixels.size >= width * height)
@@ -19,23 +19,23 @@ object Colors {
     fun b(c: Int) = c and 0xFF
     fun rgb(r: Int, g: Int, b: Int) = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
 
-    /** Luminância perceptual 0–255. */
+    /** Perceptual luminance 0-255. */
     fun lum(c: Int): Int = (299 * r(c) + 587 * g(c) + 114 * b(c)) / 1000
 
-    /** Distância de cor simples (soma das diferenças absolutas). */
+    /** Simple color distance (sum of absolute differences). */
     fun dist(a: Int, b: Int): Int = abs(r(a) - r(b)) + abs(g(a) - g(b)) + abs(this.b(a) - this.b(b))
 
     fun maxChannelDist(a: Int, b: Int): Int =
         max(abs(r(a) - r(b)), max(abs(g(a) - g(b)), abs(this.b(a) - this.b(b))))
 }
 
-/** Região do tabuleiro em coordenadas do quadro. Tabuleiro sempre quadrado. */
+/** Board region in frame coordinates. The board is always square. */
 data class BoardRect(val left: Int, val top: Int, val size: Int) {
     val square: Float get() = size / 8f
     val right: Int get() = left + size
     val bottom: Int get() = top + size
 
-    /** Canto superior esquerdo da casa na coluna [col] e linha [row] da TELA (0 = topo). */
+    /** Top-left corner of the square at SCREEN column [col] and row [row] (0 = top). */
     fun squareLeft(col: Int): Float = left + col * square
     fun squareTop(row: Int): Float = top + row * square
 
@@ -44,8 +44,8 @@ data class BoardRect(val left: Int, val top: Int, val size: Int) {
 }
 
 /**
- * Pixels que a visão deve ignorar — tipicamente o que o PRÓPRIO overlay desenhou
- * (setas, selos, gaveta), já que a captura de tela também os enxerga.
+ * Pixels the vision code must ignore, typically what our own overlay drew,
+ * since screen capture sees it too.
  */
 fun interface ExclusionMask {
     fun excluded(x: Int, y: Int): Boolean
@@ -55,12 +55,12 @@ fun interface ExclusionMask {
     }
 }
 
-/** Máscara formada por retângulos e segmentos grossos (setas). Coordenadas do quadro. */
+/** Mask made of rectangles and thick segments (arrows), in frame coordinates. */
 class ShapeMask(
     private val rects: List<FloatArray> = emptyList(),
-    /** cada segmento: x1, y1, x2, y2, meia-espessura */
+    /** Each segment: x1, y1, x2, y2, half-width. */
     private val segments: List<FloatArray> = emptyList(),
-    /** polígonos CONVEXOS: x1, y1, x2, y2, ... (qualquer sentido) */
+    /** CONVEX polygons: x1, y1, x2, y2, ... (any winding) */
     private val polygons: List<FloatArray> = emptyList(),
 ) : ExclusionMask {
     override fun excluded(x: Int, y: Int): Boolean {

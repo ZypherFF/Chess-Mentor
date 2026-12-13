@@ -24,8 +24,8 @@ import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.i18n.Lang
 
 /**
- * O "launcher": confere permissões, pede autorização de captura de tela,
- * liga o serviço do overlay e abre o app do Chess.com.
+ * Launcher: checks permissions, requests screen capture, starts the overlay service
+ * and opens the Chess.com app.
  */
 @SuppressLint("SetTextI18n")
 class MainActivity : ComponentActivity() {
@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
         if (MentorService.running) { launchChessCom(); return }
         val mpm = getSystemService(MediaProjectionManager::class.java)
         val intent = if (Build.VERSION.SDK_INT >= 34) {
-            // Força a captura da tela inteira (as coordenadas do overlay batem com a captura).
+            // Force full-screen capture so overlay coordinates match the captured frame.
             mpm.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
         } else mpm.createScreenCaptureIntent()
         capture.launch(intent)

@@ -29,13 +29,13 @@ class I18nTest {
             BadgePalette.entries.map { it.label } + DemoScene.entries.map { it.label } +
             ColorSlot.entries.flatMap { listOf(it.group, it.label) } + ThemePresets.ALL.map { it.name }
 
-    @Test fun `ingles e o padrao`() {
+    @Test fun `english is the default`() {
         assertEquals(Lang.EN, Lang.DEFAULT)
         assertEquals(Lang.EN, L.lang)
         assertEquals("Blunder", MoveClass.BLUNDER.label)
     }
 
-    @Test fun `codigos de idioma`() {
+    @Test fun `language codes`() {
         assertEquals(Lang.PT_BR, Lang.fromCode("pt-BR"))
         assertEquals(Lang.PT_BR, Lang.fromCode("pt_br"))
         assertEquals(Lang.PT_BR, Lang.fromCode("pt"))
@@ -44,14 +44,14 @@ class I18nTest {
         assertEquals(Lang.EN, Lang.fromCode(null))
     }
 
-    @Test fun `todo texto existe nos tres idiomas`() {
+    @Test fun `every text exists in all three languages`() {
         for (lang in Lang.entries) {
             L.lang = lang
             assertTrue(allLabels().none { it.isBlank() }, "vazio em $lang")
         }
     }
 
-    @Test fun `trocar o idioma troca os textos`() {
+    @Test fun `changing the language changes the texts`() {
         L.lang = Lang.EN; val en = MoveClass.BLUNDER.label to HintLevel.FULL.label
         L.lang = Lang.PT_BR; val pt = MoveClass.BLUNDER.label to HintLevel.FULL.label
         L.lang = Lang.ES; val es = MoveClass.BLUNDER.label to HintLevel.FULL.label
@@ -59,7 +59,7 @@ class I18nTest {
         assertNotEquals(en, pt); assertNotEquals(en, es); assertNotEquals(pt, es)
     }
 
-    @Test fun `abertura e traduzida`() {
+    @Test fun `opening names are translated`() {
         val moves = listOf("e2e4", "e7e5", "g1f3", "b8c6", "f1b5").map { Move.parseUci(it) }
         L.lang = Lang.EN; assertEquals("Ruy Lopez", OpeningBook.DEFAULT.name(moves))
         L.lang = Lang.ES; assertEquals("Ruy López", OpeningBook.DEFAULT.name(moves))

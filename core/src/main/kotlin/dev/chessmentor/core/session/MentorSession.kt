@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
-/** Tudo que o overlay precisa para desenhar. Coordenadas do tabuleiro em pixels da CAPTURA. */
+/** Everything the overlay needs to draw. Board coordinates are in CAPTURE pixels. */
 data class OverlayState(
     val board: BoardRect? = null,
     val whiteAtBottom: Boolean = true,
@@ -43,8 +43,8 @@ data class OverlayState(
 )
 
 /**
- * Recebe quadros da tela (thread de visão) e mantém o estado da partida.
- * A engine roda numa thread própria; só a posição mais recente importa.
+ * Receives screen frames (vision thread) and keeps the game state.
+ * The engine runs on its own thread; only the latest position matters.
  */
 class MentorSession(
     private val engineFactory: (FeatureSettings) -> ChessEngine,
@@ -68,16 +68,16 @@ class MentorSession(
     private var engineKey: Pair<EngineSource, Int>? = null
     private val generation = AtomicInteger()
     private val gameId = AtomicInteger()
-    /** "jogo:lance" -> análise mais recente daquela posição */
+    /** "game:move" -> latest analysis of that position */
     private val analyses = ConcurrentHashMap<String, Analysis>()
     @Volatile var paused = false
         set(value) { field = value; update { it.copy(paused = value) } }
 
-    // ---------------------------------------------------------------- visão (thread de visão)
+    // ---------------------------------------------------------------- vision (vision thread)
 
     /**
-     * Ligado enquanto algo NOSSO cobre o tabuleiro (a gaveta de opções): a leitura pausa
-     * e o rastreio continua de onde parou quando ela fechar.
+     * Set while something of ours covers the board (the drawer): reading pauses and
+     * tracking resumes where it stopped.
      */
     @Volatile var uiCoveringBoard = false
 
@@ -86,20 +86,20 @@ class MentorSession(
         var r = rect
         val check = r?.let { locator.check(frame, it, mask) }
         if (check == BoardCheck.OCCLUDED) return
-        if (check == BoardCheck.GONE && ++goneFrames < 3) return // animação/transição: espera confirmar
+        if (check == BoardCheck.GONE && ++goneFrames < 3) return // Animation or transition: wait for confirmation.
         if (check == BoardCheck.VISIBLE) goneFrames = 0
         if (r == null || check == BoardCheck.GONE) {
             r = locator.locate(frame, mask = mask)
             if (r == null) {
-                // O tabuleiro sumiu (menu do app, outra tela). Guardamos a partida e
-                // esperamos ele voltar; só o overlay some.
-                if (rect != null) log("tabuleiro fora de vista (verificação: $check)")
+                // The board disappeared (app menu, another screen). Keep the game and hide
+                // only the overlay until it returns.
+                if (rect != null) log("board out of sight (check: $check)")
                 rect = null
                 stabilizer.reset()
                 update { it.copy(board = null, status = if (reader.calibrated) null else L.t("Looking for the board…", "Procurando o tabuleiro…", "Buscando el tablero…")) }
                 return
             }
-            if (r != rect) log("tabuleiro em $r")
+            if (r != rect) log("board at $r")
             rect = r
             goneFrames = 0
             stabilizer.reset()
@@ -114,7 +114,7 @@ class MentorSession(
         }
         val obs = reader.observe(frame, r, mask)
         lastObservation = obs
-        // Menu do app com fundo escurecido por cima do tabuleiro: ignorar o quadro.
+        // App menu dimming the board: ignore the frame.
         if (obs.dimmed) return
         val stable = stabilizer.offer(obs, obs.key())
         if (stable == null) {
@@ -123,14 +123,14 @@ class MentorSession(
         }
         var res = tracker.update(stable.occupancy, stable.highlighted)
         if (res == TrackResult.Unexplained && lastDeepKey != obs.key()) {
-            // Talvez vários lances tenham acontecido com o tabuleiro coberto (menu aberto):
-            // busca mais funda, uma vez por observação.
+            // Several moves may have happened while the board was covered:
+            // search deeper, once per observation.
             lastDeepKey = obs.key()
             res = tracker.update(stable.occupancy, stable.highlighted, maxDepth = 3)
         }
         when (res) {
             is TrackResult.Moved -> {
-                log("lances deduzidos: ${res.moves.joinToString { it.uci() }}")
+                log("deduced moves: ${res.moves.joinToString { it.uci() }}")
                 unexplained = 0
                 onPositionChanged(res.moves.size)
             }
@@ -153,11 +153,11 @@ class MentorSession(
     private var lastDeepKey: String? = null
     private var goneFrames = 0
 
-    /** Última leitura do tabuleiro (diagnóstico). */
+    /** Last board reading (diagnostics). */
     @Volatile var lastObservation: BoardObservation? = null
         private set
 
-    /** Posição que o rastreador acredita estar na tela (para diagnóstico e testes). */
+    /** Position the tracker believes is on screen (diagnostics and tests). */
     val trackedFen: String get() = tracker.position.toFen()
     val currentState: OverlayState get() = state
 
@@ -198,7 +198,7 @@ class MentorSession(
         onPositionChanged(0)
     }
 
-    // ---------------------------------------------------------------- engine (thread da engine)
+    // ---------------------------------------------------------------- engine (engine thread)
 
     private fun onPositionChanged(newMoves: Int) {
         val snapshot = Game(tracker.game.initial).also { g -> tracker.game.moves.forEach { g.play(it) } }
@@ -221,7 +221,7 @@ class MentorSession(
         val s = settings
         val n = game.moves.size
         try {
-            // Posições "puladas" (o bot respondeu entre dois quadros): análise rápida para poder classificar.
+            // Positions skipped because the bot replied between frames: quick analysis for classification.
             for (ply in (n - newMoves).coerceAtLeast(0) until n) {
                 if (analyses.containsKey(key(gid, ply))) continue
                 val a = eng.analyze(game.positions[ply].toFen(), SearchLimit.MoveTime(250), s.multiPv)
@@ -238,7 +238,7 @@ class MentorSession(
                 update { it.copy(eval = a.best?.score, depth = a.depth, advice = advice, summary = summary) }
             }
         } catch (e: Exception) {
-            log("falha na engine: $e")
+            log("engine failure: $e")
             closeEngine()
             update { it.copy(status = L.t("Engine unavailable: ${e.message}", "Engine indisponível: ${e.message}", "Motor no disponible: ${e.message}")) }
         }
@@ -280,7 +280,7 @@ class MentorSession(
         engineKey = null
     }
 
-    /** Chamado quando as opções mudam: reanalisa a posição atual com a configuração nova. */
+    /** Called when settings change: re-analyzes the current position. */
     fun onSettingsChanged(new: FeatureSettings) {
         settings = new
         engine?.stop()
@@ -300,7 +300,7 @@ class MentorSession(
 
     private fun emit(s: OverlayState) = update { s }
 
-    /** Atualiza o estado de forma atômica (visão e engine escrevem em threads diferentes). */
+    /** Atomic state update (vision and engine write from different threads). */
     private fun update(f: (OverlayState) -> OverlayState) {
         val s = synchronized(lock) { f(state).also { state = it } }
         publish(s)

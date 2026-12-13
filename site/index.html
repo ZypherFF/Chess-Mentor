@@ -1,48 +1,52 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Chess Mentor — o seu coach para partidas acirradas</title>
-  <meta name="description" content="Chess Mentor: análise do Stockfish em tempo real por cima do seu tabuleiro. Setas com os melhores lances, alerta de peça pendurada e nota para cada jogada. Android, gratuito e de código aberto.">
-  <meta name="theme-color" content="#7C5CFF">
+  <title>Chess Mentor — your coach for close games</title>
+  <meta name="description" content="Chess Mentor: real-time Stockfish analysis on top of your board. Best-move arrows, hanging-piece alerts and a rating for every move. Android, free and open source.">
+  <meta name="theme-color" content="#212529">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Chess Mentor, o seu coach para partidas acirradas">
-  <meta property="og:description" content="Stockfish em tempo real por cima do tabuleiro: setas, alertas e nota para cada lance. Android, gratuito, código aberto.">
+  <meta property="og:title" content="Chess Mentor, your coach for close games">
+  <meta property="og:description" content="Real-time Stockfish on top of your board: arrows, alerts and a rating for every move. Android, free, open source.">
   <meta property="og:image" content="https://zypherff.github.io/Chess-Mentor/og.png">
-  <meta property="og:locale" content="pt_BR">
+  <meta property="og:locale" content="en_US">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./favicon.svg" type="image/svg+xml">
   <script>document.documentElement.classList.add('js')</script>
 </head>
 <body class="min-h-screen">
-  <!-- barra de progresso da página -->
+  <!-- page progress bar -->
   <div id="progress" class="fixed inset-x-0 top-0 z-[60] h-[3px] origin-left scale-x-0" style="background:var(--grad)"></div>
 
-  <!-- fundo vivo -->
+  <!-- animated background -->
   <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-    <div class="blob b1 bg-[#B9A8FF] -top-[18vmax] -left-[12vmax]" data-blob="-18"></div>
-    <div class="blob bg-[#9EF0D6] top-[30vh] -right-[20vmax] [animation-delay:-7s]" data-blob="14"></div>
-    <div class="blob bg-[#FFC2D0] -bottom-[24vmax] left-[20vw] [animation-delay:-14s]" data-blob="-10"></div>
+    <div class="blob b1 bg-[#495057] -top-[18vmax] -left-[12vmax]" data-blob="-18"></div>
+    <div class="blob bg-[#6c757d] top-[30vh] -right-[20vmax] [animation-delay:-7s]" data-blob="14"></div>
+    <div class="blob bg-[#495057] -bottom-[24vmax] left-[20vw] [animation-delay:-14s]" data-blob="-10"></div>
   </div>
   <div class="grid-bg pointer-events-none fixed inset-0 -z-10" aria-hidden="true"></div>
 
-  <!-- navegação -->
+  <!-- navigation -->
   <nav id="nav" class="sticky top-0 z-50 border-b border-transparent bg-paper/70 backdrop-blur-xl backdrop-saturate-150 transition-colors duration-300">
-    <div class="mx-auto flex h-[68px] w-[min(1160px,92vw)] items-center gap-6">
+    <div class="mx-auto flex h-[68px] w-[min(1160px,92vw)] items-center gap-3 sm:gap-6">
       <a href="#top" class="flex shrink-0 items-center gap-2.5 whitespace-nowrap font-display text-lg font-extrabold tracking-tight">
-        <span class="glyph grid h-[34px] w-[34px] place-items-center rounded-[11px] text-xl text-white shadow-[0_6px_18px_-6px_rgb(124_92_255/0.7)]" style="background:var(--grad);background-size:200% 100%;animation:shift 8s linear infinite">♞</span>
+        <span class="glyph grid h-[34px] w-[34px] place-items-center rounded-[11px] text-xl text-paper shadow-[0_6px_18px_-6px_rgb(0_0_0/0.7)]" style="background:var(--grad);background-size:200% 100%;animation:shift 8s linear infinite">♞</span>
         Chess Mentor
       </a>
       <div class="ml-auto hidden items-center gap-7 text-[0.93rem] text-ink-2 md:flex">
-        <a class="nav-link" href="#recursos">Recursos</a>
-        <a class="nav-link" href="#estilo">Estilo</a>
-        <a class="nav-link" href="#como">Como funciona</a>
-        <a class="nav-link" href="#faq">Dúvidas</a>
+        <a class="nav-link" href="#recursos" data-i18n="nav.features">Features</a>
+        <a class="nav-link" href="#estilo" data-i18n="nav.style">Style</a>
+        <a class="nav-link" href="#como" data-i18n="nav.how">How it works</a>
+        <a class="nav-link" href="#faq" data-i18n="nav.faq">FAQ</a>
       </div>
-      <a class="btn btn-primary btn-sm ml-auto whitespace-nowrap md:ml-0" href="https://github.com/ZypherFF/Chess-Mentor/releases/latest" target="_blank" rel="noopener" data-magnet>
-        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-        <span class="max-[420px]:hidden">Baixar no GitHub</span><span class="min-[421px]:hidden">Baixar</span>
+      <div class="lang ml-auto md:ml-0 max-[359px]:mr-0" role="group" aria-label="Language" data-i18n-aria="lang.aria">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="pt" aria-pressed="false">PT</button>
+      </div>
+      <a class="btn btn-primary btn-sm whitespace-nowrap max-[359px]:hidden!" href="https://github.com/ZypherFF/Chess-Mentor/releases/latest" target="_blank" rel="noopener" data-magnet>
+        <svg class="h-4 w-4 max-[420px]:hidden" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+        <span class="max-[420px]:hidden" data-i18n="nav.download">Download on GitHub</span><span class="min-[421px]:hidden" data-i18n="nav.downloadShort">Download</span>
       </a>
     </div>
   </nav>
@@ -53,139 +57,139 @@
       <span class="deco glyph -left-6 top-24 hidden md:block" data-parallax="-30" aria-hidden="true">♛</span>
       <div class="mx-auto grid w-[min(1160px,92vw)] items-center gap-14 md:grid-cols-[1.05fr_.95fr]">
         <div>
-          <span data-hero="eyebrow" class="inline-flex items-center gap-2 rounded-full border border-line bg-white py-[7px] pl-2 pr-3.5 text-[13px] text-ink-2 shadow-soft">
-            <span class="grid h-[22px] w-[22px] place-items-center rounded-full bg-[#E8FBF4]"><i class="h-2 w-2 rounded-full bg-mint" style="animation:ping 2s infinite;box-shadow:0 0 0 0 rgb(47 209 165/.6)"></i></span>
-            Stockfish no seu bolso · Android
+          <span data-hero="eyebrow" class="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-[7px] pl-2 pr-3.5 text-[13px] text-ink-2 shadow-soft">
+            <span class="grid h-[22px] w-[22px] place-items-center rounded-full bg-[#495057]"><i class="h-2 w-2 rounded-full bg-accent" style="animation:ping 2s infinite;box-shadow:0 0 0 0 rgb(233 236 239/.6)"></i></span>
+            <span data-i18n="hero.eyebrow">Stockfish in your pocket · Android</span>
           </span>
-          <h1 id="heroTitle" class="mb-5 mt-6 font-display text-[clamp(2.7rem,6.4vw,5rem)] font-extrabold leading-[1.02] tracking-[-0.045em]">
-            Chess Mentor, o seu coach para <span data-grad>partidas acirradas.</span>
+          <h1 id="heroTitle" class="mb-5 mt-6 font-display text-[clamp(2.7rem,6.4vw,5rem)] font-extrabold leading-[1.02] tracking-[-0.045em]" data-i18n="hero.title">
+            Chess Mentor, your coach for <span data-grad>close games.</span>
           </h1>
-          <p data-hero="lead" class="max-w-[33rem] text-[clamp(1.05rem,1.6vw,1.2rem)] text-ink-2">
-            Setas com os melhores lances, alerta de peça pendurada e uma nota para cada jogada — tudo em tempo real, por cima do seu tabuleiro. Treine contra bots e veja o seu jogo subir de nível.
+          <p data-hero="lead" class="max-w-[33rem] text-[clamp(1.05rem,1.6vw,1.2rem)] text-ink-2" data-i18n="hero.lead">
+            Best-move arrows, hanging-piece alerts and a rating for every move — all in real time, on top of your board. Train against bots and watch your game level up.
           </p>
           <div data-hero="cta" class="mt-8 flex flex-wrap gap-3">
             <a class="btn btn-primary" href="https://github.com/ZypherFF/Chess-Mentor/releases/latest" target="_blank" rel="noopener" data-magnet>
-              <span class="glyph text-lg">♞</span><span>Baixar no GitHub</span>
+              <span class="glyph text-lg">♞</span><span data-i18n="hero.download">Download on GitHub</span>
             </a>
             <a class="btn btn-ghost" href="https://github.com/ZypherFF/Chess-Mentor" target="_blank" rel="noopener" data-magnet>
               <svg class="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
-              <span>Ver o código</span>
+              <span data-i18n="hero.code">View the code</span>
             </a>
           </div>
           <p data-hero="release" class="mt-4 text-[13.5px] text-ink-3">
-            Última versão <b class="font-semibold text-ink" data-release-tag>v0.3.0</b> · Android 10+ · <span data-release-size>~68 MB</span> · gratuito
+            <span data-i18n="hero.latest">Latest version</span> <b class="font-semibold text-ink" data-release-tag>v0.3.0</b> · Android 10+ · <span data-release-size>~68 MB</span> · <span data-i18n="hero.free">free</span>
           </p>
           <div data-hero="trust" class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13.5px] text-ink-3">
-            <span>⚡ <b class="font-bold text-ink">Tempo real</b> a cada lance</span>
-            <span>🔌 <b class="font-bold text-ink">Offline</b> com Stockfish embutido</span>
-            <span>🎨 <b class="font-bold text-ink">11 temas</b> + suas cores</span>
+            <span data-i18n="hero.realtime"><span class="mono">⚡</span> <b class="font-bold text-ink">Real time</b> on every move</span>
+            <span data-i18n="hero.offline"><span class="mono">🔌</span> <b class="font-bold text-ink">Offline</b> with embedded Stockfish</span>
+            <span data-i18n="hero.themes"><span class="mono">🎨</span> <b class="font-bold text-ink">11 themes</b> + your colors</span>
           </div>
         </div>
 
         <div data-hero="phone" class="relative grid place-items-center">
-          <div class="phone" role="img" aria-label="Demonstração do Chess Mentor em uma partida: setas, alertas e notas de lance sobre o tabuleiro">
+          <div class="phone" role="img" aria-label="Chess Mentor demo in a game: arrows, alerts and move ratings over the board" data-i18n-aria="phone.aria">
             <div class="screen">
               <div class="bar"><span>9:41</span><span>● ● ●</span></div>
-              <div class="player"><span class="av">🤖</span>Bot Martin <span class="clock">4:58</span></div>
+              <div class="player"><span class="av mono">🤖</span>Bot Martin <span class="clock">4:58</span></div>
               <div class="boardbox">
                 <div class="evalbar"><div class="w" id="heroEvalW"></div><div class="tag" id="heroEvalTag">+0.6</div></div>
                 <div class="board" id="heroBoard"></div>
                 <div class="pieces" id="heroPieces"></div>
                 <svg class="ov" id="heroSvg" viewBox="0 0 800 800"></svg>
               </div>
-              <div class="player"><span class="av">🙂</span>Você <span class="clock">5:12</span></div>
-              <div class="msg"><span class="ic" id="heroMsgIc">★</span><span class="tx" id="heroMsg">Melhor lance: Cg5</span></div>
-              <div class="moves"><span>1. e4 <i style="background:#A88865">📖</i></span><span>e5</span><span>2. Cf3 <i style="background:#A88865">📖</i></span><span>Cc6</span><span>3. Bc4 <i style="background:#81B64C">★</i></span><span>Bc5</span><span>4. Cc3 <i style="background:#96BC4B">👍</i></span><span>Cf6</span></div>
+              <div class="player"><span class="av mono">🙂</span><span data-i18n="phone.you">You</span> <span class="clock">5:12</span></div>
+              <div class="msg"><span class="ic" id="heroMsgIc">★</span><span class="tx" id="heroMsg">Best move: Ng5</span></div>
+              <div class="moves"><span>1. e4 <i style="background:#6c757d">📖</i></span><span>e5</span><span data-i18n="phone.move2">2. Nf3 <i style="background:#6c757d">📖</i></span><span data-i18n="phone.move2b">Nc6</span><span>3. Bc4 <i style="background:#e9ecef;color:#212529">★</i></span><span>Bc5</span><span data-i18n="phone.move4">4. Nc3 <i style="background:#adb5bd;color:#212529">👍</i></span><span data-i18n="phone.move4b">Nf6</span></div>
               <div class="bubble glyph">♞</div>
             </div>
           </div>
-          <div class="floating-card fc1 left-[-8%] top-[-1%]"><span class="k" style="background:#26C2A3">!!</span><div><b>Brilhante</b><small>Cg5 — sacrifício certeiro</small></div></div>
-          <div class="floating-card fc2 bottom-[3%] right-[-6%] [animation-delay:-3s]"><span class="k" style="background:#7C5CFF">92</span><div><b>Precisão</b><small>na sua última partida</small></div></div>
+          <div class="floating-card fc1 left-[-8%] top-[-1%]"><span class="k" style="background:#f8f9fa;color:#212529">!!</span><div><b data-i18n="card.brilliant">Brilliant</b><small data-i18n="card.brilliantSub">Ng5 — a precise sacrifice</small></div></div>
+          <div class="floating-card fc2 bottom-[3%] right-[-6%] [animation-delay:-3s]"><span class="k" style="background:#495057">92</span><div><b data-i18n="card.accuracy">Accuracy</b><small data-i18n="card.accuracySub">in your last game</small></div></div>
         </div>
       </div>
     </header>
 
-    <!-- faixa de selos -->
+    <!-- feature ticker -->
     <div class="marquee my-10" aria-hidden="true"><div class="track" id="track"></div></div>
 
-    <!-- ============ RECURSOS ============ -->
+    <!-- ============ FEATURES ============ -->
     <section id="recursos" class="relative py-24">
       <div class="mx-auto w-[min(1160px,92vw)]">
         <div class="mb-12" data-reveal>
-          <div class="text-[13px] font-bold uppercase tracking-[.14em] text-violet">Recursos</div>
-          <h2 class="mb-4 mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]">Um treinador que joga junto.</h2>
-          <p class="max-w-[38rem] text-lg text-ink-2">O Chess Mentor lê o tabuleiro da tela, pergunta ao Stockfish e responde com o visual que você escolher. Cada função liga e desliga num toque.</p>
+          <div class="text-[13px] font-bold uppercase tracking-[.14em] text-accent" data-i18n="features.kicker">Features</div>
+          <h2 class="mb-4 mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]" data-i18n="features.title">A coach that plays along.</h2>
+          <p class="max-w-[38rem] text-lg text-ink-2" data-i18n="features.lead">Chess Mentor reads the board on screen, asks Stockfish and answers with the look you choose. Every feature toggles with one tap.</p>
         </div>
 
         <div class="grid gap-[18px] md:grid-cols-6">
           <article class="card md:col-span-4" data-reveal data-spot>
-            <div class="icon bg-[#F1EEFF]">🏹</div>
-            <h3>Setas que pensam junto</h3>
-            <p>Até 3 setas com os melhores lances, a principal pulsando. Elas nunca cobrem as peças — a leitura continua precisa.</p>
+            <div class="icon bg-[#495057]">🏹</div>
+            <h3 data-i18n="f.arrows">Arrows that think with you</h3>
+            <p data-i18n="f.arrowsText">Up to 3 arrows with the best moves, the main one pulsing. They never cover the pieces, so reading stays accurate.</p>
             <div class="art art-arrows">
               <div class="mini-board" aria-hidden="true"><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i><i></i><i class="d"></i><i></i><i class="d"></i><i class="d"></i><i></i><i class="d"></i><i></i></div>
               <svg viewBox="0 0 400 400" aria-hidden="true">
-                <line class="ln" x1="70" y1="330" x2="300" y2="110" stroke="#1EAA50" stroke-width="30" pathLength="1" stroke-dasharray="1"/>
-                <polygon points="345,65 260,105 305,150" fill="#1EAA50"/>
-                <line class="ln" x1="150" y1="340" x2="150" y2="180" stroke="#3C82DC" stroke-width="22" pathLength="1" stroke-dasharray="1" opacity=".85"/>
-                <polygon points="150,120 115,185 185,185" fill="#3C82DC" opacity=".85"/>
+                <line class="ln" x1="70" y1="330" x2="300" y2="110" stroke="#f8f9fa" stroke-width="30" pathLength="1" stroke-dasharray="1"/>
+                <polygon points="345,65 260,105 305,150" fill="#f8f9fa"/>
+                <line class="ln" x1="150" y1="340" x2="150" y2="180" stroke="#adb5bd" stroke-width="22" pathLength="1" stroke-dasharray="1" opacity=".85"/>
+                <polygon points="150,120 115,185 185,185" fill="#adb5bd" opacity=".85"/>
               </svg>
               <div class="absolute right-[18px] top-1/2 flex -translate-y-1/2 flex-col gap-2 text-[13px] font-semibold">
-                <span class="flex items-center gap-2"><i class="inline-block h-1.5 w-[22px] rounded-sm bg-[#1EAA50]"></i>Melhor · +1.2</span>
-                <span class="flex items-center gap-2"><i class="inline-block h-1.5 w-[22px] rounded-sm bg-[#3C82DC]"></i>2º · +0.8</span>
-                <span class="flex items-center gap-2"><i class="inline-block h-1.5 w-[22px] rounded-sm bg-[#E6A028]"></i>3º · +0.5</span>
+                <span class="flex items-center gap-2"><i class="inline-block h-1.5 w-[22px] rounded-sm bg-[#f8f9fa]"></i><span data-i18n="f.best">Best</span> · +1.2</span>
+                <span class="flex items-center gap-2"><i class="inline-block h-1.5 w-[22px] rounded-sm bg-[#adb5bd]"></i><span data-i18n="f.second">2nd</span> · +0.8</span>
+                <span class="flex items-center gap-2"><i class="inline-block h-1.5 w-[22px] rounded-sm bg-[#6c757d]"></i><span data-i18n="f.third">3rd</span> · +0.5</span>
               </div>
             </div>
           </article>
 
           <article class="card md:col-span-2" data-reveal data-spot>
-            <div class="icon bg-[#FFF0F1]">🎯</div>
-            <h3>Peça pendurada? Zoom.</h3>
-            <p>Cantoneiras dão um zoom-in na peça em perigo e ficam respirando até você resolver.</p>
+            <div class="icon bg-[#495057]">🎯</div>
+            <h3 data-i18n="f.danger">Hanging piece? Zoom.</h3>
+            <p data-i18n="f.dangerText">Corners zoom in on the piece in danger and keep breathing until you deal with it.</p>
             <div class="art art-danger"><div class="danger-sq glyph">♝<span class="br"></span><span class="br b2"></span></div></div>
           </article>
 
           <article class="card md:col-span-3" data-reveal data-spot>
-            <div class="icon bg-[#FFF4F7]">🏅</div>
-            <h3>Cada lance ganha uma nota</h3>
-            <p>De Brilhante a Capivarada: o selo aparece na casa do lance, com estrelinhas quando você manda bem.</p>
+            <div class="icon bg-[#495057]">🏅</div>
+            <h3 data-i18n="f.rating">Every move gets a rating</h3>
+            <p data-i18n="f.ratingText">From Brilliant to Blunder: the badge appears on the square of the move, with sparkles when you do well.</p>
             <div class="art art-class">
-              <span class="s" style="background:#26C2A3">!!</span><span class="s" style="background:#5C8BB0">!</span><span class="s" style="background:#81B64C">★</span><span class="s" style="background:#F7C631">?!</span><span class="s" style="background:#FA412D">??</span>
+              <span class="s" style="background:#f8f9fa;color:#212529">!!</span><span class="s" style="background:#ced4da;color:#212529">!</span><span class="s" style="background:#e9ecef;color:#212529">★</span><span class="s" style="background:#6c757d">?!</span><span class="s" style="background:#212529;border:1px solid #adb5bd">??</span>
             </div>
           </article>
 
           <article class="card md:col-span-3" data-reveal data-spot>
-            <div class="icon bg-[#EAF6FF]">🧭</div>
-            <h3>Dicas no seu ritmo</h3>
-            <p>Escolha quanta ajuda quer: só a avaliação, as ameaças, qual peça mover ou o lance completo.</p>
+            <div class="icon bg-[#495057]">🧭</div>
+            <h3 data-i18n="f.hints">Hints at your pace</h3>
+            <p data-i18n="f.hintsText">Choose how much help you want: evaluation only, threats, which piece to move, or the full move.</p>
             <div class="art art-hint">
-              <div class="level">Avaliação<span class="barx"><b style="--w:25%"></b></span></div>
-              <div class="level">Ameaças<span class="barx"><b style="--w:50%"></b></span></div>
-              <div class="level">Qual peça<span class="barx"><b style="--w:75%"></b></span></div>
-              <div class="level">Lance completo<span class="barx"><b style="--w:100%"></b></span></div>
+              <div class="level"><span data-i18n="f.level1">Evaluation</span><span class="barx"><b style="--w:25%"></b></span></div>
+              <div class="level"><span data-i18n="f.level2">Threats</span><span class="barx"><b style="--w:50%"></b></span></div>
+              <div class="level"><span data-i18n="f.level3">Which piece</span><span class="barx"><b style="--w:75%"></b></span></div>
+              <div class="level"><span data-i18n="f.level4">Full move</span><span class="barx"><b style="--w:100%"></b></span></div>
             </div>
           </article>
 
           <article class="card md:col-span-2" data-reveal data-spot>
-            <div class="icon bg-[#E9FBF5]">🔌</div>
-            <h3>Funciona offline</h3>
-            <p>O Stockfish vem dentro do app. Sem internet, sem fila, sem espera.</p>
+            <div class="icon bg-[#495057]">🔌</div>
+            <h3 data-i18n="f.offline">Works offline</h3>
+            <p data-i18n="f.offlineText">Stockfish ships inside the app. No internet, no queue, no waiting.</p>
             <div class="art art-off"><div class="orbit" aria-hidden="true"><div class="ring"><i></i></div><div class="core glyph">♚</div></div></div>
           </article>
 
           <article class="card md:col-span-4" data-reveal data-spot>
-            <div class="icon bg-[#FFF8EA]">📈</div>
-            <h3>Precisão e abertura ao vivo</h3>
-            <p>A gaveta ♞ mostra sua precisão, a do bot, a abertura jogada e quantos lances de cada tipo você fez. Copie o PGN com um toque e estude depois.</p>
-            <div class="art flex items-center gap-7 px-7" style="background:linear-gradient(135deg,#FFF8EA,#F1EEFF)">
+            <div class="icon bg-[#495057]">📈</div>
+            <h3 data-i18n="f.live">Live accuracy and opening</h3>
+            <p data-i18n="f.liveText">The ♞ drawer shows your accuracy, the bot’s, the opening played and how many moves of each kind you made. Copy the PGN with one tap and study later.</p>
+            <div class="art flex items-center gap-7 px-7" style="background:linear-gradient(135deg,#495057,#212529)">
               <svg viewBox="0 0 120 120" width="110" height="110" aria-hidden="true">
-                <circle cx="60" cy="60" r="48" fill="none" stroke="#ECEAF7" stroke-width="14"/>
+                <circle cx="60" cy="60" r="48" fill="none" stroke="#343a40" stroke-width="14"/>
                 <circle class="acc" cx="60" cy="60" r="48" fill="none" stroke="url(#gacc)" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" transform="rotate(-90 60 60)"/>
-                <defs><linearGradient id="gacc"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#2FD1A5"/></linearGradient></defs>
-                <text x="60" y="68" text-anchor="middle" font-size="26" font-weight="800" fill="#16142B">92</text>
+                <defs><linearGradient id="gacc"><stop offset="0" stop-color="#6c757d"/><stop offset="1" stop-color="#f8f9fa"/></linearGradient></defs>
+                <text x="60" y="68" text-anchor="middle" font-size="26" font-weight="800" fill="#f8f9fa">92</text>
               </svg>
-              <div class="text-sm leading-[1.9] text-ink-2">
-                <b class="text-ink">Abertura Italiana</b><br>!! 1 · ★ 14 · 👍 9 · ?! 2<br><span class="text-ink-3">bot: 84,3%</span>
+              <div class="text-sm leading-[1.9] text-ink-2" data-i18n="f.opening">
+                <b class="text-ink">Italian Opening</b><br>!! 1 · ★ 14 · 👍 9 · ?! 2<br><span class="text-ink-3">bot: 84.3%</span>
               </div>
             </div>
           </article>
@@ -193,16 +197,16 @@
       </div>
     </section>
 
-    <!-- ============ PLAYGROUND DE TEMAS ============ -->
+    <!-- ============ THEME PLAYGROUND ============ -->
     <section id="estilo" class="play mx-[2vw] rounded-[40px] py-24 max-sm:mx-[3vw] max-sm:rounded-[28px]">
       <div class="relative mx-auto grid w-[min(1160px,92vw)] items-center gap-14 md:grid-cols-2">
         <div data-reveal>
-          <div class="kicker text-[13px] font-bold uppercase tracking-[.14em]">Estilo e animações</div>
-          <h2 class="mb-4 mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]">Seu tabuleiro, sua vibe.</h2>
-          <p class="sub max-w-[34rem] text-lg">11 temas prontos, 20 cores editáveis, 4 estilos de seta e animações que dá para acelerar, suavizar ou desligar. Toque num tema e veja a mudança.</p>
-          <div class="my-6 flex flex-wrap gap-2.5" id="themes" role="group" aria-label="Temas"></div>
-          <div class="opts-label">Estilo da seta</div>
-          <div class="mt-2.5 flex flex-wrap gap-2" id="astyles" role="group" aria-label="Estilo da seta"></div>
+          <div class="kicker text-[13px] font-bold uppercase tracking-[.14em]" data-i18n="style.kicker">Style and animations</div>
+          <h2 class="mb-4 mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]" data-i18n="style.title">Your board, your vibe.</h2>
+          <p class="sub max-w-[34rem] text-lg" data-i18n="style.lead">11 ready-made themes, 20 editable colors, 4 arrow styles and animations you can speed up, soften or turn off. Tap a theme and see the change.</p>
+          <div class="my-6 flex flex-wrap gap-2.5" id="themes" role="group" aria-label="Themes" data-i18n-aria="themes.aria"></div>
+          <div class="opts-label" data-i18n="style.arrow">Arrow style</div>
+          <div class="mt-2.5 flex flex-wrap gap-2" id="astyles" role="group" aria-label="Arrow style" data-i18n-aria="arrow.aria"></div>
           <div class="swatches mt-6 flex gap-2.5" id="swatches" aria-hidden="true"></div>
         </div>
         <div class="pg-stage" data-reveal>
@@ -212,43 +216,43 @@
             <div class="pieces" id="pgPieces"></div>
             <svg class="ov" id="pgSvg" viewBox="0 0 800 800"></svg>
           </div>
-          <div class="pg-msg"><span class="ic">★</span><span>Melhor lance: Cg5 — ataca f7 duas vezes.</span></div>
+          <div class="pg-msg"><span class="ic">★</span><span data-i18n="style.msg">Best move: Ng5 — attacks f7 twice.</span></div>
           <div class="pg-bubble glyph">♞</div>
         </div>
       </div>
     </section>
 
-    <!-- ============ COMO FUNCIONA ============ -->
+    <!-- ============ HOW IT WORKS ============ -->
     <section id="como" class="py-24">
       <div class="mx-auto w-[min(1160px,92vw)]">
         <div class="mb-12" data-reveal>
-          <div class="text-[13px] font-bold uppercase tracking-[.14em] text-violet">Como funciona</div>
-          <h2 class="mb-4 mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]">Três passos até o primeiro !!</h2>
-          <p class="max-w-[38rem] text-lg text-ink-2">Sem cadastro, sem conta. Baixe, permita e jogue.</p>
+          <div class="text-[13px] font-bold uppercase tracking-[.14em] text-accent" data-i18n="how.kicker">How it works</div>
+          <h2 class="mb-4 mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]" data-i18n="how.title">Three steps to your first !!</h2>
+          <p class="max-w-[38rem] text-lg text-ink-2" data-i18n="how.lead">No sign-up, no account. Download, allow and play.</p>
         </div>
         <ol class="grid list-none gap-[18px] md:grid-cols-3">
           <li class="card" data-reveal data-spot>
-            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-violet font-display text-xl font-extrabold text-white">1</span>
-            <h3>Baixe no GitHub</h3>
-            <p>Abra a página de <a class="font-semibold text-violet underline decoration-2 underline-offset-4" href="https://github.com/ZypherFF/Chess-Mentor/releases/latest" target="_blank" rel="noopener">Releases</a>, baixe o APK mais recente e abra o arquivo no celular (Android 10+).</p>
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-accent font-display text-xl font-extrabold text-paper">1</span>
+            <h3 data-i18n="how.s1">Get it on GitHub</h3>
+            <p data-i18n="how.s1Text">Open the <a class="font-semibold text-accent underline decoration-2 underline-offset-4" href="https://github.com/ZypherFF/Chess-Mentor/releases/latest" target="_blank" rel="noopener">Releases</a> page, download the latest APK and open the file on your phone (Android 10+).</p>
           </li>
           <li class="card" data-reveal data-spot>
-            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-coral font-display text-xl font-extrabold text-white">2</span>
-            <h3>Escolha seu visual</h3>
-            <p>Permita a sobreposição e passe em <b>Estilo e animações</b> para deixar tudo com a sua cara antes de começar.</p>
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-accent font-display text-xl font-extrabold text-paper">2</span>
+            <h3 data-i18n="how.s2">Choose your look</h3>
+            <p data-i18n="how.s2Text">Allow the overlay and visit <b>Style and animations</b> to make it yours before you start.</p>
           </li>
           <li class="card" data-reveal data-spot>
-            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-mint font-display text-xl font-extrabold text-white">3</span>
-            <h3>Jogue contra um bot</h3>
-            <p>Toque em iniciar, compartilhe a tela inteira e comece a partida. O Mentor calibra sozinho.</p>
+            <span class="grid h-12 w-12 place-items-center rounded-2xl bg-accent font-display text-xl font-extrabold text-paper">3</span>
+            <h3 data-i18n="how.s3">Play a bot</h3>
+            <p data-i18n="how.s3Text">Tap start, share the entire screen and begin the game. Mentor calibrates itself.</p>
           </li>
         </ol>
 
         <div class="mt-5 grid gap-[18px] sm:grid-cols-2 lg:grid-cols-4">
-          <div class="card !p-7" data-reveal><b class="grad-text block font-display text-[3.25rem] font-extrabold leading-none tracking-[-0.05em]" data-count="11">11</b><span class="text-[15px] text-ink-2">temas prontos</span></div>
-          <div class="card !p-7" data-reveal><b class="grad-text block font-display text-[3.25rem] font-extrabold leading-none tracking-[-0.05em]" data-count="20">20</b><span class="text-[15px] text-ink-2">cores personalizáveis</span></div>
-          <div class="card !p-7" data-reveal><b class="grad-text block font-display text-[3.25rem] font-extrabold leading-none tracking-[-0.05em]" data-count="11">11</b><span class="text-[15px] text-ink-2">animações ajustáveis</span></div>
-          <div class="card !p-7" data-reveal><b class="grad-text block font-display text-[3.25rem] font-extrabold leading-none tracking-[-0.05em]" data-count="10">10</b><span class="text-[15px] text-ink-2">tipos de lance</span></div>
+          <div class="card !p-7" data-reveal><b class="grad-text block font-display text-[3.25rem] font-extrabold leading-none tracking-[-0.05em]" data-count="11">11</b><span class="text-[15px] text-ink-2" data-i18n="count.themes">ready-made themes</span></div>
+          <div class="card !p-7" data-reveal><b class="grad-text block font-display text-[3.25rem] font-extrabold leading-none tracking-[-0.05em]" data-count="20">20</b><span class="text-[15px] text-ink-2" data-i18n="count.colors">custom colors</span></div>
+          <div class="card !p-7" data-reveal><b class="grad-text block font-display text-[3.25rem] font-extrabold leading-none tracking-[-0.05em]" data-count="11">11</b><span class="text-[15px] text-ink-2" data-i18n="count.anims">adjustable animations</span></div>
+          <div class="card !p-7" data-reveal><b class="grad-text block font-display text-[3.25rem] font-extrabold leading-none tracking-[-0.05em]" data-count="10">10</b><span class="text-[15px] text-ink-2" data-i18n="count.moves">move ratings</span></div>
         </div>
       </div>
     </section>
@@ -257,29 +261,29 @@
     <section id="faq" class="pb-24 pt-4">
       <div class="mx-auto w-[min(820px,92vw)]">
         <div class="mb-10 text-center" data-reveal>
-          <div class="text-[13px] font-bold uppercase tracking-[.14em] text-violet">Dúvidas</div>
-          <h2 class="mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]">Perguntas frequentes</h2>
+          <div class="text-[13px] font-bold uppercase tracking-[.14em] text-accent" data-i18n="faq.kicker">FAQ</div>
+          <h2 class="mt-3 font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]" data-i18n="faq.title">Frequently asked questions</h2>
         </div>
         <div class="grid gap-3">
-          <details class="faq" data-reveal><summary>Preciso de root ou de computador?</summary><p>Não. O Mentor usa a captura de tela do próprio Android e a permissão de sobreposição. Tudo roda no celular.</p></details>
-          <details class="faq" data-reveal><summary>Funciona sem internet?</summary><p>Sim. O Stockfish vem embutido no app. A engine remota é opcional e só é usada se você escolher.</p></details>
-          <details class="faq" data-reveal><summary>Posso usar em partidas contra pessoas?</summary><p>Não deveria. O <a class="font-semibold text-violet underline underline-offset-4" href="https://www.chess.com/legal/fair-play" target="_blank" rel="noopener">regulamento de fair play do Chess.com</a> proíbe o uso de engines durante partidas. O projeto existe para treinar contra bots e estudar as suas próprias partidas.</p></details>
-          <details class="faq" data-reveal><summary>É gratuito? Posso ver o código?</summary><p>É gratuito e o código está aberto no <a class="font-semibold text-violet underline underline-offset-4" href="https://github.com/ZypherFF/Chess-Mentor" target="_blank" rel="noopener">GitHub</a>. O app inclui o Stockfish, licenciado sob GPLv3.</p></details>
-          <details class="faq" data-reveal><summary>Quais celulares são compatíveis?</summary><p>Android 10 ou mais novo, com processador ARM de 64 bits (a grande maioria dos aparelhos atuais) e o app do Chess.com instalado.</p></details>
-          <details class="faq" data-reveal><summary>O app coleta meus dados?</summary><p>Não há conta nem coleta de dados. A análise roda no aparelho; a internet só é usada se você ativar a engine remota.</p></details>
+          <details class="faq" data-reveal><summary data-i18n="faq.q1">Do I need root or a computer?</summary><p data-i18n="faq.a1">No. Mentor uses Android’s own screen capture and overlay permission. Everything runs on the phone.</p></details>
+          <details class="faq" data-reveal><summary data-i18n="faq.q2">Does it work without internet?</summary><p data-i18n="faq.a2">Yes. Stockfish is embedded in the app. The remote engine is optional and only used if you choose it.</p></details>
+          <details class="faq" data-reveal><summary data-i18n="faq.q3">Can I use it in games against people?</summary><p data-i18n="faq.a3">You should not. The <a class="font-semibold text-accent underline underline-offset-4" href="https://www.chess.com/legal/fair-play" target="_blank" rel="noopener">Chess.com fair play policy</a> forbids engine use during games. The project exists for training against bots and studying your own games.</p></details>
+          <details class="faq" data-reveal><summary data-i18n="faq.q4">Is it free? Can I see the code?</summary><p data-i18n="faq.a4">It is free and the source is on <a class="font-semibold text-accent underline underline-offset-4" href="https://github.com/ZypherFF/Chess-Mentor" target="_blank" rel="noopener">GitHub</a>. The app includes Stockfish, licensed under GPLv3.</p></details>
+          <details class="faq" data-reveal><summary data-i18n="faq.q5">Which phones are supported?</summary><p data-i18n="faq.a5">Android 10 or newer, with a 64-bit ARM processor (most current devices) and the Chess.com app installed.</p></details>
+          <details class="faq" data-reveal><summary data-i18n="faq.q6">Does the app collect my data?</summary><p data-i18n="faq.a6">There is no account and no data collection. Analysis runs on the device; the internet is only used if you turn on the remote engine.</p></details>
         </div>
       </div>
     </section>
 
-    <!-- ============ CTA FINAL ============ -->
+    <!-- ============ FINAL CTA ============ -->
     <section class="pb-12">
       <div class="mx-auto w-[min(1160px,92vw)]">
         <div class="final px-8 py-20 text-center max-sm:px-6" data-reveal>
-          <h2 class="mx-auto mb-4 max-w-[48rem] font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]">Pronto para a próxima partida acirrada?</h2>
-          <p class="mx-auto mb-8 max-w-[35rem] text-lg opacity-85">Baixe no GitHub, escolha seu tema e desafie um bot. O seu coach já está esperando no canto da tela.</p>
+          <h2 class="mx-auto mb-4 max-w-[48rem] font-display text-[clamp(2rem,4.2vw,3.2rem)] font-extrabold leading-[1.06] tracking-[-0.035em]" data-i18n="end.title">Ready for your next close game?</h2>
+          <p class="mx-auto mb-8 max-w-[35rem] text-lg opacity-85" data-i18n="end.text">Download it on GitHub, pick your theme and challenge a bot. Your coach is already waiting in the corner of the screen.</p>
           <div class="flex flex-wrap justify-center gap-3">
-            <a class="btn btn-primary btn-light" href="https://github.com/ZypherFF/Chess-Mentor/releases/latest" target="_blank" rel="noopener" data-magnet><span class="glyph text-lg">♞</span><span>Baixar Chess Mentor <span data-release-tag>v0.3.0</span></span></a>
-            <a class="btn btn-glass" href="https://github.com/ZypherFF/Chess-Mentor" target="_blank" rel="noopener" data-magnet>Ver no GitHub →</a>
+            <a class="btn btn-primary btn-light" href="https://github.com/ZypherFF/Chess-Mentor/releases/latest" target="_blank" rel="noopener" data-magnet><span class="glyph text-lg">♞</span><span><span data-i18n="end.download">Download Chess Mentor</span> <span data-release-tag>v0.3.0</span></span></a>
+            <a class="btn btn-glass" href="https://github.com/ZypherFF/Chess-Mentor" target="_blank" rel="noopener" data-magnet data-i18n="end.github">View on GitHub →</a>
           </div>
         </div>
       </div>
@@ -288,14 +292,13 @@
 
   <footer class="py-12 text-[13.5px] text-ink-3">
     <div class="mx-auto flex w-[min(1160px,92vw)] flex-wrap items-center justify-between gap-5">
-      <span class="flex items-center gap-2 font-display text-[15px] font-extrabold text-ink"><span class="glyph grid h-7 w-7 place-items-center rounded-lg text-base text-white" style="background:var(--grad)">♞</span>Chess Mentor</span>
-      <nav class="flex flex-wrap gap-x-5 gap-y-1" aria-label="Rodapé">
+      <span class="flex items-center gap-2 font-display text-[15px] font-extrabold text-ink"><span class="glyph grid h-7 w-7 place-items-center rounded-lg text-base text-paper" style="background:var(--grad)">♞</span>Chess Mentor</span>
+      <nav class="flex flex-wrap gap-x-5 gap-y-1" aria-label="Footer" data-i18n-aria="foot.aria">
         <a class="hover:text-ink" href="https://github.com/ZypherFF/Chess-Mentor" target="_blank" rel="noopener">GitHub</a>
         <a class="hover:text-ink" href="https://github.com/ZypherFF/Chess-Mentor/releases" target="_blank" rel="noopener">Releases</a>
-        <a class="hover:text-ink" href="https://github.com/ZypherFF/Chess-Mentor/blob/main/README.pt-BR.md" target="_blank" rel="noopener">Documentação (pt-BR)</a>
         <a class="hover:text-ink" href="https://github.com/ZypherFF/Chess-Mentor/blob/main/README.md" target="_blank" rel="noopener">Documentation (EN)</a>
       </nav>
-      <span>Projeto pessoal · para treinar contra bots · análise pelo Stockfish (GPLv3)</span>
+      <span data-i18n="foot.note">Personal project · for training against bots · analysis by Stockfish (GPLv3)</span>
     </div>
   </footer>
 

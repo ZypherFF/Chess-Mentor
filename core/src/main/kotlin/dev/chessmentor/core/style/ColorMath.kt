@@ -5,7 +5,7 @@ import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** Cores como Int ARGB (mesmo formato do Android), sem depender do Android. */
+/** Colors as ARGB Ints (Android's format), without depending on Android. */
 object ColorMath {
     const val WHITE = -1                    // 0xFFFFFFFF
     const val BLACK = 0xFF000000.toInt()
@@ -23,7 +23,7 @@ object ColorMath {
 
     fun toHex(c: Int): String = String.format("%08X", c)
 
-    /** Aceita "#RRGGBB", "RRGGBB", "#AARRGGBB" e "AARRGGBB". */
+    /** Accepts "#RRGGBB", "RRGGBB", "#AARRGGBB" and "AARRGGBB". */
     fun parseHex(text: String): Int? {
         val t = text.trim().removePrefix("#")
         return when (t.length) {
@@ -33,7 +33,7 @@ object ColorMath {
         }
     }
 
-    /** [h] em graus (0–360), [s] e [v] em 0–1. */
+    /** [h] in degrees (0-360), [s] and [v] in 0-1. */
     fun toHsv(c: Int): FloatArray {
         val r = red(c) / 255f; val g = green(c) / 255f; val b = blue(c) / 255f
         val mx = max(r, max(g, b)); val mn = min(r, min(g, b)); val d = mx - mn
@@ -59,26 +59,26 @@ object ColorMath {
         return argb(a, ((r + m) * 255).roundToInt(), ((g + m) * 255).roundToInt(), ((b + m) * 255).roundToInt())
     }
 
-    /** Luminância relativa (WCAG) de uma cor opaca. */
+    /** Relative luminance (WCAG) of an opaque color. */
     fun luminance(c: Int): Double {
         fun ch(v: Int): Double { val s = v / 255.0; return if (s <= 0.03928) s / 12.92 else ((s + 0.055) / 1.055).pow(2.4) }
         return 0.2126 * ch(red(c)) + 0.7152 * ch(green(c)) + 0.0722 * ch(blue(c))
     }
 
-    /** Cor [fg] (com seu alpha) composta sobre [bg] opaco. */
+    /** [fg], with its alpha, composited over an opaque [bg]. */
     fun flatten(fg: Int, bg: Int): Int {
         val a = alpha(fg) / 255f
         fun m(f: Int, b: Int) = (f * a + b * (1 - a)).roundToInt()
         return argb(255, m(red(fg), red(bg)), m(green(fg), green(bg)), m(blue(fg), blue(bg)))
     }
 
-    /** Razão de contraste WCAG (1–21) entre duas cores opacas. */
+    /** WCAG contrast ratio (1-21) between two opaque colors. */
     fun contrast(a: Int, b: Int): Double {
         val l1 = luminance(a); val l2 = luminance(b)
         return (max(l1, l2) + 0.05) / (min(l1, l2) + 0.05)
     }
 
-    /** Branco ou quase-preto, o que ler melhor sobre [bg]. */
+    /** White or near-black, whichever reads better on [bg]. */
     fun readableOn(bg: Int): Int {
         val opaque = flatten(bg, BLACK)
         val dark = 0xFF14130F.toInt()
@@ -93,7 +93,7 @@ object ColorMath {
     fun lighten(c: Int, t: Float) = mix(c, withAlpha(WHITE, alpha(c)), t)
     fun darken(c: Int, t: Float) = mix(c, withAlpha(BLACK, alpha(c)), t)
 
-    /** Multiplica saturação e valor (para estilos "neon" e "pastel"). */
+    /** Scales saturation and value (for the "neon" and "pastel" styles). */
     fun tune(c: Int, satFactor: Float, valFactor: Float): Int {
         val hsv = toHsv(c)
         return fromHsv(hsv[0], hsv[1] * satFactor, hsv[2] * valFactor, alpha(c))

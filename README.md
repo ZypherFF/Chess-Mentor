@@ -2,8 +2,6 @@
 
 **Your coach for close games.** An Android overlay that analyzes the game you are playing in the Chess.com app with Stockfish and shows, on top of the board, the best moves, hanging-piece alerts, and a rating for every move (from Brilliant to Blunder).
 
-🇧🇷 [Leia em português](README.pt-BR.md)
-
 - 🏹 Arrows for up to 3 best moves
 - 🎯 Alerts for hanging pieces and free captures
 - 🏅 A badge with the rating of each move
@@ -82,8 +80,6 @@ app/    Android: launcher, screen capture, pipeline, overlay, and drawer
 site/   promotional website (Vite + Tailwind CSS + GSAP), published on GitHub Pages
 ```
 
-The development plan (phases and design decisions) is kept outside this repository.
-
 ## Roadmap
 
 - Virtual assistant with a personality you choose (Supportive, Cheerful, Melancholic, Grumpy…).
@@ -91,7 +87,7 @@ The development plan (phases and design decisions) is kept outside this reposito
 
 ## Known limitations
 
-- Tested with synthetic screens and real captures sent during development; visuals and detection may vary with the Chess.com board and piece themes.
+- Tested with synthetic screens and real screenshots; visuals and detection may vary with the Chess.com board and piece themes.
 - Android with 64-bit ARM only.
 - Landscape or tablet boards have not been validated yet.
 - If the app marks the screen as secure, the capture comes out black and Mentor does not work.
@@ -102,4 +98,4 @@ Chess Mentor shows engine analysis of the game in progress. The [Chess.com fair 
 
 ## License
 
-The binary and the repo includes **Stockfish**, licensed under GPLv3. For that reason, this repository's source code is available to anyone who receives the APK.
+The app and this repository include **Stockfish**, licensed under GPLv3. For that reason, this repository's source code is available to anyone who receives the APK.

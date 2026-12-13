@@ -3,24 +3,22 @@ package dev.chessmentor.core.vision
 import kotlin.math.hypot
 
 /**
- * Geometria das setas do overlay, compartilhada entre o desenho (app) e a máscara da visão.
+ * Overlay arrow geometry, shared by the painter and the vision mask.
  *
- * A seta sai da borda da peça de origem e termina logo depois da BORDA da casa de destino.
- * Assim as peças das duas casas continuam visíveis para a leitura: quando o jogador faz
- * o lance sugerido, a visão enxerga a mudança mesmo com a seta ainda na tela.
+ * The arrow leaves the edge of the source piece and ends just past the EDGE of the target
+ * square, so both pieces stay visible and the move is detected with the arrow still on screen.
  */
 data class ArrowShape(
     val startX: Float, val startY: Float,
-    /** Base da ponta (onde o corpo termina). */
+    /** Base of the head (where the shaft ends). */
     val baseX: Float, val baseY: Float,
     val tipX: Float, val tipY: Float,
     val shaftWidth: Float,
     val headHalfWidth: Float,
 ) {
     /**
-     * Polígonos orientados (haste + ponta) que cobrem a seta com [margin] de folga.
-     * Bem mais justos que segmentos redondos: não invadem o centro da casa de destino.
-     * [headExtra] alarga a ponta (brilho, mola de entrada).
+     * Oriented polygons (shaft and head) covering the arrow with [margin] of slack. Tighter than
+     * round segments, so they do not reach the target center. [headExtra] widens the head.
      */
     fun maskPolygons(margin: Float, shaftExtra: Float = 0f, headExtra: Float = 0f): List<FloatArray> {
         val dx = tipX - startX; val dy = tipY - startY
@@ -44,7 +42,7 @@ data class ArrowShape(
         return listOf(shaft, head)
     }
 
-    /** Segmentos (x1, y1, x2, y2, meia-espessura) que cobrem a seta, com folga para anti-aliasing. */
+    /** Segments (x1, y1, x2, y2, half-width) covering the arrow, with anti-aliasing slack. */
     fun maskSegments(margin: Float): List<FloatArray> = listOf(
         floatArrayOf(startX, startY, baseX, baseY, shaftWidth / 2 + margin),
         floatArrayOf(baseX, baseY, tipX, tipY, headHalfWidth + margin),
@@ -52,15 +50,15 @@ data class ArrowShape(
 
     companion object {
         /**
-         * [x1],[y1] / [x2],[y2]: centros das casas de origem e destino; [square]: lado da casa.
-         * [primary]: a seta do melhor lance é um pouco mais grossa.
+         * [x1],[y1] / [x2],[y2]: source and target centers; [square]: square side.
+         * [primary]: the best-move arrow is slightly thicker.
          */
         fun of(x1: Float, y1: Float, x2: Float, y2: Float, square: Float, primary: Boolean, thickness: Float = 1f): ArrowShape {
             val len = hypot(x2 - x1, y2 - y1).coerceAtLeast(1f)
             val ux = (x2 - x1) / len
             val uy = (y2 - y1) / len
             val start = square * 0.30f
-            // A ponta entra só ~0,2 casa no destino: a peça no centro continua visível.
+            // The head only enters ~0.2 square into the target, keeping the center piece visible.
             val tipBack = square * 0.30f
             val head = square * 0.22f
             val sx = x1 + ux * start

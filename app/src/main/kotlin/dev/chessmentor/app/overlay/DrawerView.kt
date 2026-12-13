@@ -26,12 +26,12 @@ import dev.chessmentor.core.style.StyleSettings
 import dev.chessmentor.core.style.ThemePresets
 import java.util.Locale
 
-/** Ações da gaveta que não são opções. */
+/** Drawer actions that are not settings. */
 enum class DrawerAction { COPY_PGN, RECALIBRATE, TOGGLE_PAUSE, CLOSE_DRAWER, STOP }
 
 /**
- * Gaveta de opções aberta pelo botão flutuante. Cada recurso pode ser ligado/desligado;
- * o padrão fica a critério do jogador (salvo entre sessões). As cores seguem o tema escolhido.
+ * Options drawer opened by the floating button. Each feature can be toggled and the
+ * choice persists between sessions. Colors follow the selected theme.
  */
 @SuppressLint("UseSwitchCompatOrMaterialCode", "SetTextI18n", "ViewConstructor")
 class DrawerView(
@@ -57,7 +57,7 @@ class DrawerView(
 
     init { build() }
 
-    /** Troca o estilo (cores) e reconstrói a gaveta preservando a rolagem. */
+    /** Changes the colors and rebuilds the drawer, keeping the scroll position. */
     fun setStyle(s: StyleSettings) {
         style = s
         post {
@@ -161,7 +161,7 @@ class DrawerView(
         summary.visibility = if (summary.text.isEmpty()) View.GONE else View.VISIBLE
     }
 
-    // ------------------------------------------------------------------ construção da UI
+    // ------------------------------------------------------------------ UI construction
 
     private fun update(f: (FeatureSettings) -> FeatureSettings) {
         settings = f(settings)
@@ -207,8 +207,8 @@ class DrawerView(
     }
 
     /**
-     * Botão que alterna entre os [values]. Com [styleMode], o valor é o id do tema
-     * (a troca vai para [onStyle] em vez de [onSettings]).
+     * Button that cycles through [values]. With [styleMode] the value is a theme id
+     * and goes to [onStyle] instead of [onSettings].
      */
     private fun <T> cycler(
         title: String,

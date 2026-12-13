@@ -3,13 +3,13 @@ package dev.chessmentor.core.engine
 import dev.chessmentor.core.chess.Move
 import dev.chessmentor.core.chess.Side
 
-/** Avaliação. Sempre do ponto de vista das BRANCAS depois de normalizada. */
+/** Evaluation, always from White's point of view once normalized. */
 sealed class Score {
     data class Cp(val value: Int) : Score()
-    /** Mate em [moves] lances (positivo = brancas dão mate). */
+    /** Mate in [moves] (positive = White mates). */
     data class Mate(val moves: Int) : Score()
 
-    /** Centipeões equivalentes, saturando mates em ±10000. */
+    /** Centipawn equivalent, with mates saturated at ±10000. */
     fun toCp(): Int = when (this) {
         is Cp -> value
         is Mate -> if (moves > 0) 10000 - moves else -10000 - moves
@@ -31,7 +31,7 @@ sealed class Score {
 data class PvLine(
     val multipv: Int,
     val depth: Int,
-    /** Do ponto de vista das brancas. */
+    /** From White's point of view. */
     val score: Score,
     val moves: List<Move>,
 ) {
@@ -41,7 +41,7 @@ data class PvLine(
 data class Analysis(
     val fen: String,
     val depth: Int,
-    /** Ordenadas por multipv (1 = melhor). */
+    /** Sorted by multipv (1 = best). */
     val lines: List<PvLine>,
     val bestMove: Move?,
     val complete: Boolean,
@@ -61,12 +61,12 @@ sealed class SearchLimit {
     }
 }
 
-/** Interpretação das linhas "info ..." do protocolo UCI. */
+/** Parses UCI "info ..." lines. */
 object UciParser {
     data class Info(
         val depth: Int,
         val multipv: Int,
-        /** Do ponto de vista de quem joga. */
+        /** From the side to move's point of view. */
         val score: Score?,
         val pv: List<Move>,
         val isBound: Boolean,

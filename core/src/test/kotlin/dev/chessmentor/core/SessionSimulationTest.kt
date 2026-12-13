@@ -26,16 +26,15 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Simula o uso real: a "tela" é renderizada a cada quadro com o que o overlay desenharia
- * por cima (setas, selo), a sessão recebe o quadro + máscara, o Stockfish analisa e um bot
- * responde. O jogador segue a seta sugerida.
+ * Simulates real use: every frame renders what the overlay would draw on top, the session
+ * receives the frame and mask, Stockfish analyzes and a bot replies. The player follows the arrow.
  */
 class SessionSimulationTest {
     private val binary = File(System.getenv("STOCKFISH_PATH") ?: "/usr/games/stockfish")
 
     /**
-     * Desenha o overlay REAL (OverlayPainter, animado) por cima do quadro e devolve a máscara,
-     * exatamente como o app faz: o que o pintor devolve em `shapes` é o que a visão ignora.
+     * Draws the REAL animated overlay on top of the frame and returns the mask, as the app does:
+     * whatever the painter returns in `shapes` is what vision ignores.
      */
     internal fun paintOverlay(frame: RgbFrame, board: BoardRect, st: OverlayState, painter: OverlayPainter, nowMs: Long): ExclusionMask {
         if (st.board == null) return ExclusionMask.NONE
@@ -50,7 +49,7 @@ class SessionSimulationTest {
         return ShapeMask(res.shapes.rects, res.shapes.segments, res.shapes.polygons)
     }
 
-    /** Cobertura do tabuleiro num intervalo de quadros: menu escurecido do app ou a nossa gaveta. */
+    /** Board coverage during a range of frames: the app's dimmed menu or our drawer. */
     enum class Cover { NONE, APP_MENU, OUR_DRAWER }
 
     @Test fun suggestionsKeepComingAfterBotReplies() = simulate(Cover.NONE)
@@ -76,7 +75,7 @@ class SessionSimulationTest {
     )
 
     private fun simulate(cover: Cover, seeds: List<Int> = listOf(7, 11, 23), movesPerGame: Int = 12, style: StyleSettings = StyleSettings()) {
-        assumeTrue(binary.canExecute(), "Stockfish não encontrado")
+        assumeTrue(binary.canExecute(), "Stockfish not found")
         for (seed in seeds) for (userIsWhite in listOf(false, true)) {
             val board = BoardRect(0, 300, 536)
             var latest = OverlayState()
@@ -84,7 +83,7 @@ class SessionSimulationTest {
                 engineFactory = { UciEngine.launch(binary, mapOf("Threads" to 1, "Hash" to 16)) },
                 publish = { latest = it },
                 settings = FeatureSettings(thinkTimeMs = 400),
-                log = { println("[sessão] $it") },
+                log = { println("[session] $it") },
             )
             val rnd = Random(seed)
             val painter = OverlayPainter(style)
@@ -97,12 +96,12 @@ class SessionSimulationTest {
             var tick = 0
             while (userMoves < movesPerGame && tick < 600) {
                 tick++
-                if (truth.legalMoves().isEmpty()) break // fim de partida
+                if (truth.legalMoves().isEmpty()) break // Game over.
                 val frame = FakeScreen.render(truth, width = 536, height = 1170, board = board, whiteBottom = userIsWhite, lastMove = lastMove)
                 val st = latest
-                // Como o app: sem tabuleiro detectado, o overlay não desenha nada.
+                // As in the app: with no board detected, the overlay draws nothing.
                 var mask: ExclusionMask = paintOverlay(frame, board, st, painter, tick * 120L)
-                // Entre os quadros 30 e 45 algo cobre o tabuleiro e o bot continua jogando.
+                // Between frames 30 and 45 something covers the board and the bot keeps playing.
                 val covered = cover != Cover.NONE && tick in 30..45
                 if (covered) {
                     for (i in frame.pixels.indices) {
@@ -124,12 +123,12 @@ class SessionSimulationTest {
                     img.setRGB(0, 0, frame.width, frame.height, frame.pixels, 0, frame.width)
                     val out = File(dir, "perdido-$tick.png")
                     javax.imageio.ImageIO.write(img, "png", out)
-                    println("[diag] quadro salvo em $out")
+                    println("[diag] frame saved to $out")
                 }
                 Thread.sleep(120)
                 if (truth.sideToMove != userSide || (cover != Cover.NONE && tick in 30..45)) {
                     if (truth.sideToMove == userSide) continue
-                    // Bot responde rápido (às vezes no mesmo quadro do nosso lance).
+                    // The bot replies fast (sometimes in the same frame as our move).
                     val m = truth.legalMoves().random(rnd)
                     truth = truth.play(m); lastMove = m
                     println("[bot] ${m.uci()}")
@@ -142,20 +141,20 @@ class SessionSimulationTest {
                         truth.legalMoves().firstOrNull { it.from == mv.from && it.to == mv.to } ?: error("seta ilegal $mv em $truth")
                     }
                     truth = truth.play(m); lastMove = m; userMoves++; waitingTicks = 0
-                    println("[usuário segue seta] ${m.uci()}")
+                    println("[player follows arrow] ${m.uci()}")
                 } else if (++waitingTicks > 25) {
                     session.lastObservation?.let { o ->
                         val diffs = (0 until 64).filter { o.occupancy[it] != Integer.signum(truth[it]) }
                             .map { "${Square.name(it)}:lido=${o.occupancy[it]} real=${Integer.signum(truth[it])}" }
-                        println("  [diag] diferenças=$diffs destaque=${o.highlighted.map { Square.name(it) }} escurecido=${o.dimmed}")
+                        println("  [diag] differences=$diffs highlight=${o.highlighted.map { Square.name(it) }} dimmed=${o.dimmed}")
                     }
-                    misses += "sem seta após ${waitingTicks} quadros: rastreado=${session.trackedFen} real=${truth.toFen()} status=${latest.status}"
+                    misses += "no arrow after ${waitingTicks} frames: tracked=${session.trackedFen} real=${truth.toFen()} status=${latest.status}"
                     val m = truth.legalMoves().random(rnd)
                     truth = truth.play(m); lastMove = m; userMoves++; waitingTicks = 0
                 }
             }
             session.shutdown()
-            println("semente $seed usuário ${userSide}: $userMoves lances, falhas=${misses.size}")
+            println("seed $seed player ${userSide}: $userMoves moves, failures=${misses.size}")
             misses.forEach { println("  $it") }
             assertTrue(misses.isEmpty(), "brancas=$userIsWhite: ${misses.firstOrNull()}")
         }

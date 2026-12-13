@@ -1,16 +1,15 @@
 package dev.chessmentor.core.chess
 
 /**
- * Posição imutável. [play] devolve uma nova posição.
- * Simples e suficiente para o uso do app (rastrear lances, validar e gerar SAN);
- * a busca pesada fica com o Stockfish.
+ * Immutable position; [play] returns a new one.
+ * Just enough to track moves, validate them and produce SAN. Stockfish does the search.
  */
 class Position(
     private val board: IntArray,
     val sideToMove: Side,
     /** bits: 1 = K, 2 = Q, 4 = k, 8 = q */
     val castling: Int,
-    /** casa de en passant ou -1 */
+    /** En passant square, or -1. */
     val epSquare: Int,
     val halfmoveClock: Int,
     val fullmoveNumber: Int,
@@ -36,7 +35,7 @@ class Position(
 
     fun isAttacked(sq: Int, by: Side): Boolean = attackers(sq, by, stopAtFirst = true).isNotEmpty()
 
-    /** Casas das peças de [by] que atacam [sq]. */
+    /** Squares of [by]'s pieces attacking [sq]. */
     fun attackers(sq: Int, by: Side, stopAtFirst: Boolean = false): List<Int> {
         val result = ArrayList<Int>(4)
         val f = Square.file(sq)
@@ -53,7 +52,7 @@ class Position(
             return false
         }
 
-        // Peões: um peão branco ataca de baixo (rank - 1).
+        // Pawns: a white pawn attacks from below (rank - 1).
         val pr = r - s
         if (check(f - 1, pr, Piece.PAWN)) return result
         if (check(f + 1, pr, Piece.PAWN)) return result
@@ -192,11 +191,11 @@ class Position(
         ) out += Move(home, home - 2)
     }
 
-    /** Aplica um lance (assumido pseudo-legal) e devolve a nova posição. */
+    /** Applies a move (assumed pseudo-legal) and returns the new position. */
     fun play(move: Move): Position {
         val b = board.copyOf()
         val piece = b[move.from]
-        require(piece != 0) { "não há peça em ${Square.name(move.from)}" }
+        require(piece != 0) { "no piece on ${Square.name(move.from)}" }
         val type = Piece.type(piece)
         val s = if (piece > 0) 1 else -1
         var captured = b[move.to]
@@ -225,7 +224,7 @@ class Position(
         return Position(b, sideToMove.opposite, newCastling, newEp, newHalf, newFull)
     }
 
-    /** Peça capturada por [move] (considera en passant). */
+    /** Piece captured by [move], including en passant. */
     fun capturedBy(move: Move): Int {
         val p = board[move.from]
         if (Piece.type(p) == Piece.PAWN && move.to == epSquare && board[move.to] == 0 &&
@@ -234,7 +233,7 @@ class Position(
         return board[move.to]
     }
 
-    /** Ocupação por casa: 1 = peça branca, -1 = peça preta, 0 = vazia. */
+    /** Occupancy per square: 1 = white piece, -1 = black piece, 0 = empty. */
     fun occupancy(): IntArray = IntArray(64) { Integer.signum(board[it]) }
 
     fun toFen(): String = buildString {
@@ -262,7 +261,7 @@ class Position(
         append(' ').append(halfmoveClock).append(' ').append(fullmoveNumber)
     }
 
-    /** Chave para comparar posições (ignora contadores de lances). */
+    /** Key for comparing positions (ignores move counters). */
     fun key(): String = toFen().split(' ').take(4).joinToString(" ")
 
     override fun equals(other: Any?): Boolean = other is Position && other.toFen() == toFen()
@@ -276,22 +275,22 @@ class Position(
 
         fun fromFen(fen: String): Position {
             val parts = fen.trim().split(Regex("\\s+"))
-            require(parts.size >= 4) { "FEN inválido: $fen" }
+            require(parts.size >= 4) { "invalid FEN: $fen" }
             val b = IntArray(64)
             val rows = parts[0].split('/')
-            require(rows.size == 8) { "FEN inválido: $fen" }
+            require(rows.size == 8) { "invalid FEN: $fen" }
             for ((i, row) in rows.withIndex()) {
                 val r = 7 - i
                 var f = 0
                 for (c in row) {
                     if (c.isDigit()) f += c - '0' else {
-                        require(f < 8) { "FEN inválido: $fen" }
+                        require(f < 8) { "invalid FEN: $fen" }
                         b[Square.of(f, r)] = Piece.fromFenChar(c); f++
                     }
                 }
-                require(f == 8) { "FEN inválido: $fen" }
+                require(f == 8) { "invalid FEN: $fen" }
             }
-            val side = when (parts[1]) { "w" -> Side.WHITE; "b" -> Side.BLACK; else -> error("FEN inválido: $fen") }
+            val side = when (parts[1]) { "w" -> Side.WHITE; "b" -> Side.BLACK; else -> error("invalid FEN: $fen") }
             var c = 0
             if ('K' in parts[2]) c = c or 1
             if ('Q' in parts[2]) c = c or 2
@@ -303,7 +302,7 @@ class Position(
             return Position(b, side, c, ep, half, full)
         }
 
-        /** Monta uma posição a partir de um tabuleiro, deduzindo roques possíveis pelas casas iniciais. */
+        /** Builds a position from a board, inferring castling rights from the home squares. */
         fun fromBoard(board: IntArray, sideToMove: Side): Position {
             var c = 0
             if (board[4] == Piece.KING) {

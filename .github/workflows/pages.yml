@@ -1,4 +1,4 @@
-name: Publicar o site no GitHub Pages
+name: Deploy site to GitHub Pages
 
 on:
   push:

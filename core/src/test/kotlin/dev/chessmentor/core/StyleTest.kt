@@ -35,7 +35,7 @@ class StyleTest {
         for (f in listOf(Easing::outCubic, Easing::inOutCubic, { t: Float -> Easing.outBack(t) }, Easing::outElastic)) {
             assertEquals(0f, f(0f), 1e-4f); assertEquals(1f, f(1f), 1e-4f)
         }
-        assertTrue((0..100).any { Easing.outBack(it / 100f) > 1.02f }, "outBack deve passar de 1 (mola)")
+        assertTrue((0..100).any { Easing.outBack(it / 100f) > 1.02f }, "outBack must overshoot 1 (spring)")
         assertEquals(0f, Easing.shake(1f), 1e-4f)
         assertTrue((0..100).all { Easing.outCubic(it / 100f) in 0f..1f })
     }
@@ -47,14 +47,14 @@ class StyleTest {
             assertEquals(ColorSlot.entries.toSet(), t.colors.keys, t.id)
             val drawerBg = ColorMath.flatten(t.color(ColorSlot.DRAWER_BG), ColorMath.BLACK)
             assertTrue(ColorMath.contrast(t.color(ColorSlot.DRAWER_TEXT), drawerBg) >= 7.0, "${t.id}: texto da gaveta")
-            assertTrue(ColorMath.contrast(t.color(ColorSlot.DRAWER_MUTED), drawerBg) >= 3.0, "${t.id}: texto secundário")
-            // A mensagem aparece sobre o tabuleiro (verde/creme): considera o pior caso de fundo.
+            assertTrue(ColorMath.contrast(t.color(ColorSlot.DRAWER_MUTED), drawerBg) >= 3.0, "${t.id}: secondary text")
+            // The message sits over the board (green/cream): consider the worst-case background.
             for (board in listOf(0xFF779556.toInt(), 0xFFEBECD0.toInt())) {
                 val msgBg = ColorMath.flatten(t.color(ColorSlot.MESSAGE_BG), board)
                 assertTrue(ColorMath.contrast(t.color(ColorSlot.MESSAGE_TEXT), msgBg) >= 4.5, "${t.id}: texto da mensagem sobre ${ColorMath.toHex(board)}")
             }
-            assertTrue(ColorMath.contrast(t.color(ColorSlot.BUBBLE_ICON), t.color(ColorSlot.BUBBLE_BG)) >= 4.5, "${t.id}: ícone do botão")
-            assertNotEquals(t.color(ColorSlot.DANGER) and 0xFFFFFF, t.color(ColorSlot.OPPORTUNITY) and 0xFFFFFF, "${t.id}: perigo ≠ oportunidade")
+            assertTrue(ColorMath.contrast(t.color(ColorSlot.BUBBLE_ICON), t.color(ColorSlot.BUBBLE_BG)) >= 4.5, "${t.id}: button icon")
+            assertNotEquals(t.color(ColorSlot.DANGER) and 0xFFFFFF, t.color(ColorSlot.OPPORTUNITY) and 0xFFFFFF, "${t.id}: danger ≠ opportunity")
             val arrows = listOf(ColorSlot.ARROW_BEST, ColorSlot.ARROW_SECOND, ColorSlot.ARROW_THIRD).map { t.color(it) and 0xFFFFFF }
             assertEquals(3, arrows.toSet().size, "${t.id}: setas distintas")
         }
@@ -77,7 +77,7 @@ class StyleTest {
         assertEquals(0xFFFF00FF.toInt(), custom.color(ColorSlot.MESSAGE_TEXT))
         assertEquals(ArrowStyle.DASHED, custom.theme.arrowStyle)
         assertTrue(custom.customized)
-        // Trocar de tema descarta as personalizações, mas mantém as animações.
+        // Switching themes drops customizations but keeps animations.
         val back = custom.copy(anim = AnimationConfig(speed = 1.5f)).withTheme("ice")
         assertTrue(!back.customized)
         assertEquals(1.5f, back.anim.speed)
@@ -94,7 +94,7 @@ class StyleTest {
         val code = s.encode()
         assertTrue(code.startsWith("CM1|") && !code.contains('\n'))
         assertEquals(s, StyleSettings.decode(code))
-        // lixo, versão errada e campos desconhecidos/ inválidos
+        // Garbage, wrong version and unknown or invalid fields.
         assertNull(StyleSettings.decode("qualquer coisa"))
         assertNull(StyleSettings.decode("CM9|t=neon"))
         val tolerant = assertNotNull(StyleSettings.decode("CM1|t=nao-existe|futuro=1|c.FOO=FFFFFFFF|c.ARROW_BEST=zzz|th=99|a.sp=abc"))

@@ -24,7 +24,7 @@ class EngineTest {
         assertEquals(Move.parseUci("e2e4"), UciParser.parseBestMove("bestmove e2e4 ponder e7e5"))
     }
 
-    /** Engine falsa que responde como o Stockfish, para testar o protocolo sem binário. */
+    /** Fake engine that answers like Stockfish, to test the protocol without a binary. */
     private fun fakeEngine(): UciEngine {
         val toEngine = PipedInputStream()
         val fromUs = PipedOutputStream(toEngine)
@@ -54,7 +54,7 @@ class EngineTest {
         val engine = fakeEngine()
         assertEquals("FakeFish 1.0", engine.name)
         val updates = mutableListOf<Int>()
-        // Pretas jogam: +30 para quem joga = -30 do ponto de vista das brancas.
+        // Black to move: +30 for the mover is -30 from White's point of view.
         val a = engine.analyze(
             "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1",
             SearchLimit.Depth(2), multiPv = 2,

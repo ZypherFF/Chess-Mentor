@@ -13,7 +13,7 @@ import android.widget.TextView
 import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.style.ColorMath
 
-/** Seletor de cor: matiz, saturação, brilho, transparência, código hex e paleta rápida. */
+/** Color picker: hue, saturation, value, alpha, hex code and quick palette. */
 object ColorPickerDialog {
     private val QUICK = longArrayOf(
         0xFFFFFFFF, 0xFFD9D9D9, 0xFF808080, 0xFF262522, 0xFF000000,

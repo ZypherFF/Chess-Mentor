@@ -22,14 +22,13 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * Desenha tudo o que fica por cima do tabuleiro — setas, selo do lance, alertas, barra de
- * avaliação e mensagem — com tema e animações. É puro Kotlin: o app usa uma [Gfx] do Canvas
- * do Android, os testes usam Java2D.
+ * Draws everything on top of the board (arrows, move badge, alerts, evaluation bar and
+ * message) with theme and animations. Pure Kotlin.
  *
- * Regra de ouro: as marcas nunca podem atrapalhar a leitura do tabuleiro pela visão.
- *  - nada é desenhado sobre o CENTRO das casas (setas ficam entre as peças, alertas só nos cantos);
- *  - tudo o que é desenhado volta em [PaintResult.shapes] (geometria exata do quadro atual,
- *    com folga), e a visão ignora esses pixels.
+ * Golden rule: marks must never get in the way of reading the board.
+ *  - nothing is drawn over square CENTERS (arrows run between pieces, alerts use corners);
+ *  - everything drawn is returned in [PaintResult.shapes] (exact geometry of the frame,
+ *    with slack), and the vision code ignores those pixels.
  */
 class OverlayPainter(style: StyleSettings = StyleSettings()) {
     var style: StyleSettings = style
@@ -38,10 +37,10 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
 
     private val anim get() = style.anim
 
-    /** Opção da gaveta: mostrar ou esconder a barra de avaliação. */
+    /** Drawer option: show or hide the evaluation bar. */
     var showEvalBar: Boolean = true
 
-    // ----------------------------------------------------------- estado das animações
+    // ----------------------------------------------------------- animation state
     private var arrowKey: String? = null
     private var arrowStart = 0L
     private val dangerStart = HashMap<Int, Long>()
@@ -55,13 +54,13 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
     private var msgText: String? = null
     private var msgStart = 0L
 
-    /** Esquece as animações em andamento (ex.: nova partida): tudo que aparecer entra de novo. */
+    /** Forgets running animations (e.g. new game) so everything enters again. */
     fun reset() {
         arrowKey = null; reviewKey = null; msgText = null; evalTo = Float.NaN
         dangerStart.clear(); oppStart.clear(); hintStart.clear()
     }
 
-    // ----------------------------------------------------------- utilidades
+    // ----------------------------------------------------------- helpers
     private fun prog(start: Long, now: Long, durMs: Long): Float {
         if (!anim.enabled) return 1f
         return Easing.clamp01((now - start) * anim.speed / durMs)
@@ -107,7 +106,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
     private fun shownEval(now: Long): Float =
         if (!anim.evalTween) evalTo else Easing.lerp(evalFrom, evalTo, Easing.outCubic(prog(evalStart, now, 380)))
 
-    // ----------------------------------------------------------- desenho principal
+    // ----------------------------------------------------------- main drawing
     fun paint(g: Gfx, st: OverlayState, geom: BoardGeom, now: Long): PaintResult {
         if (st.paused) return PaintResult(OverlayShapes.EMPTY, false)
         observe(st, now)
@@ -129,7 +128,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
 
         val advice = st.advice
 
-        // ---- setas (a melhor por cima)
+        // ---- arrows (best one on top)
         val arrows = advice?.arrows.orEmpty()
         val arrowStyle = theme.arrowStyle
         val pulseOn = en && anim.arrowPulse
@@ -152,7 +151,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
             animating = animating || p < 1f || pulseOn
         }
 
-        // ---- cantos: peça a mover / peça do bot capturável / nossa peça em perigo
+        // ---- corners: piece to move / capturable piece / our piece in danger
         advice?.highlights?.forEach { s ->
             val p = prog(hintStart[s] ?: now, now, 350)
             val pulse = if (en && anim.opportunityPulse) 1f + 0.04f * k * Easing.breathe(now, 1000) else 1f
@@ -172,7 +171,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
         advice?.danger?.forEach { s ->
             val p = prog(dangerStart[s] ?: now, now, 480)
             val on = en && anim.dangerZoom
-            // zoom-in com mola: começa grande e "cai" na casa com um pequeno quique
+            // Spring zoom-in: starts large and drops into the square with a small bounce.
             var scale = if (on) 1f + 0.42f * k * (1f - Easing.outBack(p)) else 1f
             var alpha = 1f
             if (on && p >= 1f) {
@@ -185,7 +184,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
             animating = animating || on
         }
 
-        // ---- selo de classificação do último lance
+        // ---- classification badge of the last move
         st.lastReview?.let { r ->
             val cls = r.classification
             val p = prog(reviewStart, now, 520)
@@ -209,7 +208,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
             }
             animating = animating || p < 1f
 
-            // faíscas para lances brilhantes/ótimos
+            // Sparks for brilliant and great moves.
             val good = cls == MoveClass.BRILLIANT || cls == MoveClass.GREAT
             if (en && anim.sparkles && good) {
                 val sp = prog(reviewStart + 120, now, 900)
@@ -229,7 +228,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
             }
         }
 
-        // ---- barra de avaliação (acima do tabuleiro)
+        // ---- evaluation bar (above the board)
         if (showEvalBar && !evalTo.isNaN()) {
             val shown = shownEval(now)
             val h = 10 * d
@@ -241,7 +240,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
             val whiteC = slot(ColorSlot.EVAL_WHITE); val blackC = slot(ColorSlot.EVAL_BLACK)
             g.fillRect(barL, barT, split, barB, if (bottomSide == Side.WHITE) whiteC else blackC)
             g.fillRect(split, barT, barR, barB, if (bottomSide == Side.WHITE) blackC else whiteC)
-            // marca do equilíbrio (50%)
+            // Even-position mark (50%).
             g.fillRect((barL + barR) / 2 - d * 0.5f, barT, (barL + barR) / 2 + d * 0.5f, barB, col(ColorMath.withAlpha(ColorMath.WHITE, 0x70)))
             val label = (st.eval?.display() ?: "") + if (st.depth > 0) "  (d${st.depth})" else ""
             val size = 11 * d * ts
@@ -254,7 +253,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
             animating = animating || (en && anim.evalTween && prog(evalStart, now, 380) < 1f)
         }
 
-        // ---- mensagem do treinador (abaixo do tabuleiro)
+        // ---- coach message (below the board)
         msgText?.let { full ->
             val size = 13 * d * ts
             val padX = 8 * d
@@ -282,7 +281,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
         return PaintResult(OverlayShapes(rects, emptyList(), polys), animating)
     }
 
-    // ----------------------------------------------------------- peças do desenho
+    // ----------------------------------------------------------- drawing parts
     private fun ellipsize(g: Gfx, s: String, size: Float, maxW: Float): String {
         if (g.textWidth(s, size) <= maxW) return s
         var t = s
@@ -300,7 +299,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
         g.polygon(xs, ys, color)
     }
 
-    /** Cantos em "L" — ficam longe do centro da casa, onde está a peça. */
+    /** L-shaped corners, away from the square center where the piece is. */
     private fun brackets(g: Gfx, cx: Float, cy: Float, sq: Float, color: Int, scale: Float, out: MutableList<FloatArray>, margin: Float) {
         val half = sq / 2 * scale
         val len = sq * 0.21f * scale
@@ -363,7 +362,7 @@ class OverlayPainter(style: StyleSettings = StyleSettings()) {
                 }
             }
         }
-        // ponta: aparece no fim do crescimento, com mola
+        // Head: appears at the end of the growth, with a spring.
         val hs = if (grow < 0.7f) 0f else Easing.outBack((grow - 0.7f) / 0.3f)
         if (hs <= 0.01f) return
         val tipX = s.baseX + (s.tipX - s.baseX) * hs

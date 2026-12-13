@@ -11,7 +11,7 @@ import dev.chessmentor.core.i18n.L
 import dev.chessmentor.core.i18n.Tr
 import kotlin.math.exp
 
-/** Categorias no estilo da revisão do Chess.com. */
+/** Categories in the style of Chess.com's game review. */
 enum class MoveClass(private val tr: Tr, val symbol: String, val argb: Long) {
     BRILLIANT(L.tr("Brilliant", "Brilhante", "Brillante"), "!!", 0xFF26C2A3),
     GREAT(L.tr("Great", "Ótimo", "Muy buena"), "!", 0xFF5C8BB0),
@@ -33,21 +33,21 @@ data class MoveReview(
     val move: Move,
     val san: String,
     val classification: MoveClass,
-    /** Chance de vitória (0–100) de quem jogou, antes do lance, supondo o melhor lance. */
+    /** Mover's winning chance (0-100) before the move, assuming the best move. */
     val winBefore: Double,
-    /** Chance de vitória (0–100) de quem jogou, depois do lance jogado. */
+    /** Mover's winning chance (0-100) after the move played. */
     val winAfter: Double,
     val accuracy: Double,
     val bestMove: Move?,
     val bestSan: String?,
-    /** Avaliação (pov brancas) depois do lance. */
+    /** Evaluation after the move, from White's point of view. */
     val evalAfter: Score,
 ) {
     val winLoss: Double get() = (winBefore - winAfter).coerceAtLeast(0.0)
 }
 
 object WinChance {
-    /** Fórmula usada pelo Lichess (ajustada em partidas reais). Resultado 0–100. */
+    /** Lichess formula, fitted on real games. Result is 0-100. */
     fun fromCp(cp: Int): Double {
         val c = cp.coerceIn(-1000, 1000)
         return 50 + 50 * (2 / (1 + exp(-0.00368208 * c)) - 1)
@@ -58,15 +58,15 @@ object WinChance {
         is Score.Cp -> fromCp(s.value)
     }
 
-    /** Precisão de um lance (0–100) a partir da perda de chance de vitória. Fórmula do Lichess. */
+    /** Move accuracy (0-100) from the winning chance lost. Lichess formula. */
     fun moveAccuracy(winLoss: Double): Double =
         (103.1668 * exp(-0.04354 * winLoss.coerceAtLeast(0.0)) - 3.1669).coerceIn(0.0, 100.0)
 }
 
 /**
- * Classifica um lance a partir de duas análises:
- *  - [before]: análise da posição antes do lance (idealmente MultiPV >= 2);
- *  - [after]: análise da posição depois do lance.
+ * Classifies a move from two analyses:
+ *  - [before]: the position before the move (ideally MultiPV >= 2);
+ *  - [after]: the position after it.
  */
 class MoveClassifier(
     private val thresholds: Thresholds = Thresholds(),
@@ -77,7 +77,7 @@ class MoveClassifier(
         val good: Double = 5.0,
         val inaccuracy: Double = 10.0,
         val mistake: Double = 20.0,
-        /** "Ótimo": o único lance bom — o 2º melhor perde pelo menos isso. */
+        /** "Great": the only good move; the second best loses at least this much. */
         val onlyMoveGap: Double = 15.0,
     )
 
@@ -112,7 +112,7 @@ class MoveClassifier(
             isBest || loss < 0.5 -> MoveClass.BEST
             loss < thresholds.excellent -> MoveClass.EXCELLENT
             loss < thresholds.good -> MoveClass.GOOD
-            // Estava ganhando claramente e deixou escapar, mas não chegou a perder.
+            // Was clearly winning and let it slip, without actually losing.
             winBefore >= 80 && winAfter in 35.0..65.0 && loss >= thresholds.mistake -> MoveClass.MISS
             loss < thresholds.inaccuracy -> MoveClass.INACCURACY
             loss < thresholds.mistake -> MoveClass.MISTAKE
@@ -128,14 +128,14 @@ class MoveClassifier(
     private fun isOnlyMove(a: Analysis, side: Side, winBest: Double): Boolean {
         val second = a.lines.getOrNull(1) ?: return false
         val winSecond = WinChance.of(second.score, side)
-        // Só faz sentido se o melhor lance mantém uma posição razoável.
+        // Only meaningful if the best move keeps a reasonable position.
         return winBest >= 40 && winBest - winSecond >= thresholds.onlyMoveGap
     }
 
     /**
-     * Brilhante: lance (quase) perfeito que entrega material — a peça movida fica
-     * atacada e mal defendida, ou deixa outra peça pendurada — e mesmo assim a posição
-     * fica boa. Excluímos posições já totalmente ganhas e sacrifícios de peão.
+     * Brilliant: a (nearly) perfect move that gives up material (the moved piece is attacked and
+     * poorly defended, or another is left hanging) while the position stays good.
+     * Already won positions and pawn sacrifices are excluded.
      */
     private fun isBrilliant(before: Position, move: Move, after: Position, winBefore: Double, winAfter: Double): Boolean {
         if (winAfter < 50 || winBefore > 97) return false
@@ -153,9 +153,9 @@ class MoveClassifier(
     }
 }
 
-/** Detecção simples de peças "penduradas" (sem SEE completo). */
+/** Simple hanging-piece detection (no full SEE). */
 object Hanging {
-    /** A peça em [sq] (de [owner]) pode ser capturada com ganho pelo adversário? */
+    /** Can the opponent capture [owner]'s piece on [sq] with gain? */
     fun isEnPrise(pos: Position, sq: Int, owner: Side): Boolean {
         val piece = pos[sq]
         if (piece == 0) return false
@@ -167,7 +167,7 @@ object Hanging {
         return defenders.isEmpty() || cheapest < value
     }
 
-    /** Peças de [owner] (exceto rei) que estão en prise. */
+    /** [owner]'s pieces, except the king, that are en prise. */
     fun pieces(pos: Position, owner: Side): List<Int> =
         (0 until 64).filter { sq ->
             val p = pos[sq]

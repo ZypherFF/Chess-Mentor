@@ -18,7 +18,7 @@ import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-/** Instantes (ms depois da cena começar) para amostrar entradas, pulsos e fim das animações. */
+/** Instants (ms after the scene starts) sampling entrances, pulses and animation ends. */
 private val TIMES = longArrayOf(0, 40, 90, 160, 260, 380, 520, 700, 1000, 1500, 2300)
 
 private val GEOM = BoardGeom(30f, 250f, 560f, whiteAtBottom = true)
@@ -29,7 +29,7 @@ internal fun paintScene(style: StyleSettings, scene: DemoScene, t: Long, painter
     val img = BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB)
     val g2 = img.createGraphics()
     val gfx = Java2dGfx(g2, gfxDensity)
-    // "Aquece" o pintor em t=0 para registrar o início das animações, depois pinta em t.
+    // Warm up the painter at t=0 to register animation starts, then paint at t.
     painter.paint(Java2dGfx(java.awt.image.BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB).createGraphics(), gfxDensity), st, GEOM, 0)
     val res = painter.paint(gfx, st, GEOM, t)
     g2.dispose()
@@ -55,18 +55,18 @@ class PainterTest {
             var outside = 0; var first = ""
             for (y in 0 until H) for (x in 0 until W) {
                 if ((img.getRGB(x, y) ushr 24) < 12) continue
-                // tolerância de 1,5 px para anti-aliasing
+                // 1.5 px tolerance for anti-aliasing
                 val ok = sequenceOf(0f to 0f, 1.5f to 0f, -1.5f to 0f, 0f to 1.5f, 0f to -1.5f).any { (dx, dy) -> mask.excluded((x + dx).toInt(), (y + dy).toInt()) } ||
                     mask.excluded(x, y)
                 if (!ok) { if (outside++ == 0) first = "($x,$y)" }
             }
-            assertTrue(outside == 0, "${style.themeId}/${style.theme.arrowStyle} cena=$scene t=$t: $outside pixels fora da máscara, primeiro em $first")
+            assertTrue(outside == 0, "${style.themeId}/${style.theme.arrowStyle} scene=$scene t=$t: $outside pixels outside the mask, first at $first")
             checked++
         }
-        println("quadros verificados: $checked")
+        println("frames checked: $checked")
     }
 
-    /** Fração da área amostrada pela leitura (como SquareSampler) coberta pela máscara. */
+    /** Fraction of the reader's sampled area (as in SquareSampler) covered by the mask. */
     private fun coverage(shapes: OverlayShapes, square: Int): Float {
         val mask = ShapeMask(shapes.rects, shapes.segments, shapes.polygons)
         val sq = GEOM.square
@@ -82,8 +82,8 @@ class PainterTest {
     }
 
     @Test fun overlayNeverHidesTheSquaresTheEngineMustRead() {
-        // Casas onde a leitura precisa continuar enxergando a peça: destino/origem do lance sugerido,
-        // casas em alerta e a casa do selo do lance. Medimos o pior caso em todos os temas e tempos.
+        // Squares where the reader must still see the piece: suggested move source and target,
+        // alert squares and the move badge square. Worst case across all themes and instants.
         val worst = HashMap<String, Float>()
         for (style in styles()) for (scene in DemoScene.entries) for (t in TIMES) {
             val (_, shapes) = paintScene(style, scene, t)
@@ -96,11 +96,11 @@ class PainterTest {
             note("alerta de captura", st.advice?.opportunities.orEmpty())
             st.lastReview?.let { note(if (t >= 1500) "casa do selo (parado)" else "casa do selo (animando)", listOf(it.move.to)) }
         }
-        println("pior cobertura da máscara por tipo de casa: $worst")
+        println("worst mask coverage per square type: $worst")
         assertTrue((worst["origem/destino da seta"] ?: 0f) < 0.20f, "seta cobre demais origem/destino: $worst")
         assertTrue((worst["alerta de perigo"] ?: 0f) < 0.25f, "alerta de perigo cobre demais: $worst")
         assertTrue((worst["alerta de captura"] ?: 0f) < 0.20f, "alerta de captura cobre demais: $worst")
-        // Parado, o selo é discreto; nas faíscas (≈1 s) a casa vira só "tem peça" (não lê a cor), o que basta.
+        // At rest the badge is discreet; during sparks (~1 s) the square only reads "has a piece", which is enough.
         assertTrue((worst["casa do selo (parado)"] ?: 0f) < 0.30f, "selo parado cobre demais: $worst")
         assertTrue((worst["casa do selo (animando)"] ?: 0f) < 0.55f, "selo animando cobre demais: $worst")
     }
@@ -112,16 +112,16 @@ class PainterTest {
             val st = Demo.state(scene)
             val gfx = Java2dGfx(BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB).createGraphics())
             assertTrue(painter.paint(gfx, st, GEOM, 0).animating || scene == DemoScene.ARROWS || true)
-            assertTrue(!painter.paint(gfx, st, GEOM, 5000).animating, "cena $scene ainda animando após 5 s sem pulsos")
+            assertTrue(!painter.paint(gfx, st, GEOM, 5000).animating, "scene $scene still animating after 5 s without pulses")
         }
-        // Com tudo desligado: nunca anima.
+        // Everything off: never animates.
         val off = StyleSettings().copy(anim = AnimationConfig(enabled = false))
         for (scene in DemoScene.entries) {
             val painter = OverlayPainter(off)
             val gfx = Java2dGfx(BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB).createGraphics())
-            assertTrue(!painter.paint(gfx, Demo.state(scene), GEOM, 0).animating, "animações desligadas: $scene")
+            assertTrue(!painter.paint(gfx, Demo.state(scene), GEOM, 0).animating, "animations off: $scene")
         }
-        // Com pulsos ligados, as marcas continuam pedindo quadros (é o que mantém o brilho vivo).
+        // With pulses on, the marks keep requesting frames (that keeps the glow alive).
         val on = OverlayPainter(StyleSettings())
         val gfx = Java2dGfx(BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB).createGraphics())
         on.paint(gfx, Demo.state(DemoScene.ARROWS), GEOM, 0)

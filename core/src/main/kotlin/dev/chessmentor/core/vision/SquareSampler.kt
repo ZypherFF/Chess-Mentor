@@ -2,31 +2,31 @@ package dev.chessmentor.core.vision
 
 import dev.chessmentor.core.chess.Square
 
-/** Resultado da leitura de uma casa. */
+/** Result of reading one square. */
 object Occ {
     const val EMPTY = 0
     const val WHITE = 1
     const val BLACK = -1
-    /** Casa coberta (pelo overlay, por exemplo): vale qualquer coisa. */
+    /** Covered square (e.g. by the overlay): matches anything. */
     const val UNKNOWN = 2
-    /** Há uma peça, mas a cor não é confiável (casa parcialmente encoberta). */
+    /** There is a piece, but its color is unreliable (square partly covered). */
     const val OCCUPIED = 3
 }
 
-/** Características numéricas de uma casa, usadas para classificar. */
+/** Numeric features used to classify a square. */
 data class SquareFeatures(
-    /** Fração de pixels internos diferentes do fundo. */
+    /** Fraction of inner pixels that differ from the background. */
     val foreground: Float,
-    /** Fração de pixels escuros (preenchimento de peça preta / contorno de branca). */
+    /** Fraction of dark pixels (black piece fill, white piece outline). */
     val dark: Float,
-    /** Fração de pixels claros e diferentes do fundo (preenchimento de peça branca). */
+    /** Fraction of light pixels that differ from the background (white piece fill). */
     val bright: Float,
-    /** A casa é clara? Pela paridade: o canto superior esquerdo é sempre claro (a8 ou h1). */
+    /** Is the square light? By parity: the top-left corner is always light (a8 or h1). */
     val lightSquare: Boolean,
     val unknown: Boolean,
-    /** Fração da casa encoberta pela máscara (0–1). */
+    /** Fraction of the square covered by the mask (0-1). */
     val coveredFraction: Float = 0f,
-    /** Cor de fundo estimada (0 se encoberta). Serve para achar o destaque do último lance. */
+    /** Estimated background color (0 if covered), used to find the last-move highlight. */
     val background: Int = 0,
 ) {
     fun vector() = floatArrayOf(foreground, dark, bright)
@@ -38,8 +38,8 @@ object SquareSampler {
     private const val BRIGHT_LUM = 215
 
     /**
-     * Cor de fundo da casa: mediana de faixas finas nas laterais (onde as peças
-     * raramente encostam), evitando os cantos (coordenadas a–h / 1–8).
+     * Square background color: median of thin side strips, where pieces rarely reach,
+     * avoiding the corners that hold coordinates.
      */
     fun background(frame: RgbFrame, rect: BoardRect, col: Int, row: Int, mask: ExclusionMask): Int? {
         val sq = rect.square
@@ -76,8 +76,8 @@ object SquareSampler {
             val y = (y0 + sq * fy).toInt()
             for (ix in 0 until n) {
                 val fx = 0.15f + 0.70f * ix / (n - 1)
-                // Cantos onde o app escreve as coordenadas (número em cima à esquerda,
-                // letra embaixo à direita): numa casa de canto vazia elas pareceriam uma peça.
+                // Corners where the app draws coordinates (number top-left, letter bottom-right);
+                // on an empty corner square they would look like a piece.
                 if ((fx < 0.3f && fy < 0.3f) || (fx > 0.7f && fy > 0.7f)) continue
                 val x = (x0 + sq * fx).toInt()
                 if (x !in 0 until frame.width || y !in 0 until frame.height) continue
@@ -92,7 +92,7 @@ object SquareSampler {
             }
         }
         val seen = total - excluded
-        // Só vira "desconhecida" se quase tudo estiver encoberto: com a seta fina, o resto da casa basta.
+        // "Unknown" only if almost everything is covered; with a thin arrow the rest is enough.
         if (total == 0 || seen < total * 0.3f) return SquareFeatures(0f, 0f, 0f, (col + row) % 2 == 0, unknown = true, background = bg)
         return SquareFeatures(
             fg.toFloat() / seen, dark.toFloat() / seen, bright.toFloat() / seen,
@@ -102,36 +102,35 @@ object SquareSampler {
 }
 
 /**
- * O que a visão enxerga num quadro.
- *  - [occupancy]: por casa do TABULEIRO (a1 = 0), valores de [Occ];
- *  - [highlighted]: casas com o destaque amarelo do último lance (índices do tabuleiro);
- *  - [dimmed]: o tabuleiro está escurecido/coberto por um menu do app — não confiar no quadro.
+ * What the vision code sees in a frame.
+ *  - [occupancy]: per BOARD square (a1 = 0), [Occ] values;
+ *  - [highlighted]: last-move highlight squares (board indices);
+ *  - [dimmed]: the board is darkened or covered by an app menu, so distrust the frame.
  */
 class BoardObservation(val occupancy: IntArray, val highlighted: Set<Int>, val dimmed: Boolean) {
-    /** Chave para comparar observações consecutivas. */
+    /** Key for comparing consecutive observations. */
     fun key(): String = occupancy.joinToString("") { (it + 1).toString() } + "|" + highlighted.sorted().joinToString(",")
 }
 
 /**
- * Lê as 64 casas e devolve a ocupação em índices de TABULEIRO (a1 = 0).
+ * Reads the 64 squares and returns occupancy in BOARD indices (a1 = 0).
  *
- * Sem calibração usa regras fixas; calibrado (a partir da posição inicial, em que
- * sabemos o conteúdo de cada casa) usa o centróide mais próximo por tipo de casa,
- * o que adapta o leitor ao tema de peças/tabuleiro escolhido no app.
+ * Uncalibrated it uses fixed rules. Calibrated from the starting position it uses the nearest
+ * centroid per square type, adapting to the chosen piece and board theme.
  */
 class BoardReader {
     var whiteAtBottom: Boolean = true
         private set
     var calibrated: Boolean = false
         private set
-    /** Limiares por cor de casa [clara, escura]; calibrados na posição inicial. */
+    /** Thresholds per square color [light, dark], calibrated at the starting position. */
     private val occThreshold = floatArrayOf(0.08f, 0.08f)
     private val colorThreshold = floatArrayOf(0.5f, 0.5f)
-    /** Cores de fundo das casas claras/escuras na calibração (para detectar escurecimento). */
+    /** Light and dark background colors at calibration (to detect dimming). */
     private var lightBg: Int? = null
     private var darkBg: Int? = null
 
-    /** Define a orientação sem calibrar (ex.: o jogador informou o lado). */
+    /** Sets the orientation without calibrating (e.g. the player told which side). */
     fun flip(whiteAtBottom: Boolean) {
         this.whiteAtBottom = whiteAtBottom
     }
@@ -143,7 +142,7 @@ class BoardReader {
         return Array(64) { i -> SquareSampler.features(frame, rect, i % 8, i / 8, mask) }
     }
 
-    /** Lê ocupação, destaque do último lance e escurecimento. */
+    /** Reads occupancy, last-move highlight and dimming. */
     fun observe(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): BoardObservation {
         val feats = readFeatures(frame, rect, mask)
         val occ = IntArray(64)
@@ -152,9 +151,8 @@ class BoardReader {
     }
 
     /**
-     * Casas destacadas: o fundo foge da cor típica das casas de mesma cor.
-     * A cor típica é a mediana do próprio quadro (só 2 casas ficam destacadas), então
-     * funciona em qualquer tema sem calibrar.
+     * Highlighted squares: the background departs from the typical color of same-colored squares.
+     * The typical color is the frame's own median, so it works on any theme without calibration.
      */
     fun highlights(feats: Array<SquareFeatures>): Set<Int> {
         val out = HashSet<Int>()
@@ -166,11 +164,11 @@ class BoardReader {
                 if (Colors.dist(feats[i].background, ref) > HIGHLIGHT_DIST) out += boardSquare(i % 8, i / 8)
             }
         }
-        // Mais que 4 casas "destacadas" não é destaque de lance (sombra, menu, animação).
+        // More than 4 highlighted squares is not a move highlight (shadow, menu, animation).
         return if (out.size > 4) emptySet() else out
     }
 
-    /** O tabuleiro está bem mais escuro (ou claro) do que na calibração? Ex.: menu com fundo escurecido. */
+    /** Is the board much darker or lighter than at calibration (e.g. a dimming menu)? */
     private fun dimmed(feats: Array<SquareFeatures>): Boolean {
         val refLight = lightBg ?: return false
         val refDark = darkBg ?: return false
@@ -185,7 +183,7 @@ class BoardReader {
         return Colors.rgb(med(Colors::r), med(Colors::g), med(Colors::b))
     }
 
-    /** Ocupação em índices de tabuleiro (a1 = 0) com valores de [Occ]. */
+    /** Occupancy in board indices (a1 = 0) with [Occ] values. */
     fun read(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): IntArray {
         val feats = readFeatures(frame, rect, mask)
         val out = IntArray(64)
@@ -202,8 +200,8 @@ class BoardReader {
     }
 
     /**
-     * Quanto da peça é "claro": brilho / (brilho + escuro). Não depende do tamanho da peça
-     * nem de quanto dela está visível — ao contrário das frações brutas.
+     * How light the piece is: light / (light + dark). Independent of piece size and of how
+     * much of it is visible.
      */
     private fun whiteness(f: SquareFeatures): Float {
         val total = f.bright + f.dark
@@ -211,8 +209,8 @@ class BoardReader {
     }
 
     /**
-     * Se o quadro mostra a posição inicial (em qualquer orientação), calibra e
-     * devolve true. Primeiro testa pela ocupação "crua" (peças nas duas fileiras de cada lado).
+     * If the frame shows the starting position (either orientation), calibrates and returns true.
+     * First checks raw occupancy (pieces on the two ranks of each side).
      */
     fun calibrateFromStart(frame: RgbFrame, rect: BoardRect, mask: ExclusionMask = ExclusionMask.NONE): Boolean {
         val feats = readFeatures(frame, rect, mask)
@@ -222,12 +220,12 @@ class BoardReader {
             val shouldBe = row <= 1 || row >= 6
             if (occupied[row * 8 + col] != shouldBe) return false
         }
-        // Orientação: as peças de baixo são brancas se tiverem mais pixels claros.
+        // Orientation: the bottom pieces are white if they have more light pixels.
         fun brightness(rows: IntRange) = rows.sumOf { r -> (0 until 8).sumOf { c -> (feats[r * 8 + c].bright - feats[r * 8 + c].dark).toDouble() } }
         val bottomWhite = brightness(6..7) > brightness(0..1)
         whiteAtBottom = bottomWhite
 
-        // Limiares por cor de casa: ocupação (vazias x peças) e cor (brancas x pretas).
+        // Per square color thresholds: occupancy (empty vs. piece) and color (white vs. black).
         for (l in 0..1) {
             val isLight = l == 0
             val idx = (0 until 64).filter { feats[it].lightSquare == isLight }
@@ -259,7 +257,7 @@ class BoardReader {
     companion object {
         private const val HIGHLIGHT_DIST = 60
         private const val DIM_DIST = 45
-        /** Acima disso, a parte visível pode enganar sobre a cor da peça. */
+        /** Above this, the visible part may mislead about the piece color. */
         private const val PARTIAL = 0.25f
     }
 }

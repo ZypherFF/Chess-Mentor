@@ -13,54 +13,54 @@ enum class ArrowEntrance(private val tr: Tr) {
 }
 
 data class AnimationConfig(
-    /** Interruptor geral: desligado, tudo aparece estático. */
+    /** Master switch: when off, everything is static. */
     val enabled: Boolean = true,
-    /** 0,5 (lento) a 2 (rápido). */
+    /** 0.5 (slow) to 2 (fast). */
     val speed: Float = 1f,
-    /** Amplitude dos efeitos: zoom, tremida, brilho. */
+    /** Effect amplitude: zoom, shake, glow. */
     val intensity: Float = 1f,
     val arrowEntrance: ArrowEntrance = ArrowEntrance.GROW,
-    /** Setas "respiram" (e o tracejado marcha). Mantém o overlay redesenhando a ~30 fps. */
+    /** Arrows breathe and dashes march. Keeps the overlay redrawing at ~30 fps. */
     val arrowPulse: Boolean = true,
-    /** Peça pendurada: os cantos fazem zoom-in com mola e depois pulsam. */
+    /** Hanging piece: corners spring in, then pulse. */
     val dangerZoom: Boolean = true,
     val opportunityPulse: Boolean = true,
-    /** Selo do lance salta com efeito de mola. */
+    /** The move badge pops with a spring. */
     val badgePop: Boolean = true,
-    /** Erros e capivaradas fazem o selo tremer. */
+    /** Mistakes and blunders shake the badge. */
     val badgeShake: Boolean = true,
-    /** Brilhante e Ótimo soltam faíscas. */
+    /** Brilliant and Great emit sparks. */
     val sparkles: Boolean = true,
-    /** A barra de avaliação desliza até o novo valor. */
+    /** The evaluation bar slides to the new value. */
     val evalTween: Boolean = true,
     val messageSlide: Boolean = true,
-    /** Mensagem do treinador aparece letra a letra. */
+    /** The coach message is typed letter by letter. */
     val typewriter: Boolean = false,
-    /** O botão ♞ emite uma onda suave. */
+    /** The ♞ button emits a soft ripple. */
     val bubbleBreath: Boolean = true,
-    /** A gaveta sobe/desce suavemente. */
+    /** The drawer slides smoothly. */
     val drawerSlide: Boolean = true,
 )
 
-/** Tudo da aparência do app: tema, ajustes finos de cor/forma e animações. */
+/** The whole app look: theme, color and shape overrides, and animations. */
 data class StyleSettings(
     val themeId: String = "classic",
-    /** Cores trocadas por cima do tema. */
+    /** Colors overriding the theme. */
     val overrides: Map<ColorSlot, Int> = emptyMap(),
-    /** null = segue o tema. */
+    /** null = follow the theme. */
     val arrowStyle: ArrowStyle? = null,
     val badgePalette: BadgePalette? = null,
-    /** 0,7–1,3. */
+    /** 0.7-1.3. */
     val arrowThickness: Float = 1f,
-    /** Opacidade geral das marcas sobre o tabuleiro (0,4–1). */
+    /** Overall opacity of the marks on the board (0.4-1). */
     val overlayOpacity: Float = 1f,
-    /** Tamanho dos textos (0,8–1,4). */
+    /** Text size (0.8-1.4). */
     val textScale: Float = 1f,
     val anim: AnimationConfig = AnimationConfig(),
 ) {
     val baseTheme: Theme get() = ThemePresets.byId(themeId)
 
-    /** Tema final, com as trocas de cor e de estilo aplicadas. */
+    /** Final theme with color and style overrides applied. */
     val theme: Theme
         get() = baseTheme.withColors(overrides).let {
             it.copy(arrowStyle = arrowStyle ?: it.arrowStyle, badgePalette = badgePalette ?: it.badgePalette)
@@ -68,7 +68,7 @@ data class StyleSettings(
 
     fun color(slot: ColorSlot): Int = theme.color(slot)
 
-    /** Escolhe um tema pronto: descarta personalizações de cor/estilo (animações ficam). */
+    /** Selects a preset: drops color and style customizations, keeps animations. */
     fun withTheme(id: String) = copy(themeId = id, overrides = emptyMap(), arrowStyle = null, badgePalette = null)
 
     fun withColor(slot: ColorSlot, color: Int) = copy(overrides = overrides + (slot to color))
@@ -76,7 +76,7 @@ data class StyleSettings(
 
     val customized: Boolean get() = overrides.isNotEmpty() || arrowStyle != null || badgePalette != null
 
-    /** Código curto para compartilhar o tema (cores, estilos e animações). */
+    /** Short shareable code for colors, styles and animations. */
     fun encode(): String {
         val p = mutableListOf("CM1", "t=$themeId")
         arrowStyle?.let { p += "as=${it.name}" }
@@ -99,7 +99,7 @@ data class StyleSettings(
         private fun f(x: Float) = String.format(Locale.US, "%.2f", x)
         private fun b(x: Boolean) = if (x) "1" else "0"
 
-        /** Lê um código gerado por [encode]. Campos desconhecidos ou inválidos são ignorados. */
+        /** Reads a code produced by [encode]. Unknown or invalid fields are ignored. */
         fun decode(code: String): StyleSettings? {
             val parts = code.trim().split('|')
             if (parts.firstOrNull() != "CM1") return null

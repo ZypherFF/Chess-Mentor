@@ -11,7 +11,7 @@ import dev.chessmentor.core.style.ColorSlot
 import dev.chessmentor.core.style.Easing
 import dev.chessmentor.core.style.StyleSettings
 
-/** Botão flutuante ♞: círculo no tema escolhido e, se ligado, um anel que "respira". */
+/** Floating ♞ button: themed circle with an optional "breathing" ring. */
 class BubbleView(context: Context) : View(context) {
     private val d = resources.displayMetrics.density
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -20,7 +20,7 @@ class BubbleView(context: Context) : View(context) {
     private val redraw = Runnable { invalidate() }
     private var style = StyleSettings()
 
-    /** Diâmetro do círculo; a janela é maior para caber o anel. */
+    /** Circle diameter; the window is larger to fit the ring. */
     val circleSize get() = 52 * d
     val windowSize get() = (76 * d).toInt()
 

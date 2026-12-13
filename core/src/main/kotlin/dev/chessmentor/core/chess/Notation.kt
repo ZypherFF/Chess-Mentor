@@ -1,7 +1,7 @@
 package dev.chessmentor.core.chess
 
 object San {
-    /** Converte um lance legal para SAN (ex.: "Nf3", "exd5", "O-O", "e8=Q+"). */
+    /** Converts a legal move to SAN (e.g. "Nf3", "exd5", "O-O", "e8=Q+"). */
     fun of(pos: Position, move: Move): String {
         val piece = pos[move.from]
         val type = Piece.type(piece)
@@ -40,15 +40,15 @@ object San {
         return sb.append(suffix).toString()
     }
 
-    /** Interpreta SAN na posição dada. Lança exceção se não houver lance correspondente. */
+    /** Parses SAN in the given position. Throws if no legal move matches. */
     fun parse(pos: Position, san: String): Move {
         val clean = san.trim().trimEnd('+', '#', '!', '?')
         return pos.legalMoves().firstOrNull { of(pos, it).trimEnd('+', '#') == clean }
-            ?: throw IllegalArgumentException("lance SAN inválido nesta posição: $san")
+            ?: throw IllegalArgumentException("invalid SAN move in this position: $san")
     }
 }
 
-/** Partida rastreada: posição inicial + lances. */
+/** Tracked game: starting position plus moves. */
 class Game(val initial: Position = Position.start()) {
     private val _moves = mutableListOf<Move>()
     private val _positions = mutableListOf(initial)
@@ -58,7 +58,7 @@ class Game(val initial: Position = Position.start()) {
     val current: Position get() = _positions.last()
 
     fun play(move: Move): Position {
-        require(current.isLegal(move)) { "lance ilegal: $move em ${current.toFen()}" }
+        require(current.isLegal(move)) { "illegal move: $move in ${current.toFen()}" }
         val next = current.play(move)
         _moves += move
         _positions += next

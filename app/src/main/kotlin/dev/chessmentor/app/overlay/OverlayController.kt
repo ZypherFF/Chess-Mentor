@@ -16,11 +16,11 @@ import dev.chessmentor.core.vision.ShapeMask
 import kotlin.math.abs
 
 /**
- * Janelas sobrepostas ao Chess.com:
- *  - camada do tabuleiro (tela inteira, não recebe toques);
- *  - botão flutuante arrastável (♞) que abre/fecha a gaveta de opções;
- *  - gaveta de opções.
- * Tudo segue o [StyleSettings] (tema, cores, animações).
+ * Windows drawn over Chess.com:
+ *  - board layer (full screen, touch-transparent);
+ *  - draggable ♞ button that opens and closes the drawer;
+ *  - options drawer.
+ * All of them follow [StyleSettings].
  */
 class OverlayController(
     private val context: Context,
@@ -29,7 +29,7 @@ class OverlayController(
     private val onSettings: (FeatureSettings) -> Unit,
     private val onStyle: (StyleSettings) -> Unit,
     private val onAction: (DrawerAction) -> Unit,
-    /** Avisado quando a gaveta abre/fecha: a leitura do tabuleiro pausa enquanto ela o cobre. */
+    /** Called when the drawer opens or closes; board reading pauses while it covers the board. */
     private val onDrawerVisible: (Boolean) -> Unit = {},
 ) {
     private val wm = context.getSystemService(WindowManager::class.java)
@@ -62,7 +62,7 @@ class OverlayController(
 
     private var features = settings
     @Volatile private var drawerOpen = false
-    /** A janela da gaveta existe (aberta ou ainda saindo). */
+    /** The drawer window exists (open or still closing). */
     private var drawerAttached = false
     @Volatile private var drawerRect: RectF? = null
     private var lastState = OverlayState()
@@ -74,7 +74,7 @@ class OverlayController(
         onSettings(f)
     }, { st -> applyStyle(st); onStyle(st) }, onAction)
 
-    /** Aplica um estilo novo a todas as janelas (também chamado pela gaveta). */
+    /** Applies a new style to all windows (also called by the drawer). */
     fun applyStyle(s: StyleSettings) {
         style = s
         boardView.setStyle(s)
@@ -125,7 +125,7 @@ class OverlayController(
             drawerAttached = true
         }
         drawer.render(lastState)
-        // Máscara conservadora desde já: a gaveta ocupa a janela inteira, mesmo durante a animação.
+        // Conservative mask: the drawer covers the whole window, even while animating.
         val m = context.resources.displayMetrics
         drawerRect = RectF(
             (m.widthPixels - drawerParams.width) / 2f, (m.heightPixels - drawerParams.height - drawerParams.y).toFloat(),
@@ -166,8 +166,8 @@ class OverlayController(
     }
 
     /**
-     * Pixels que a captura vai "ver" vindos do próprio overlay, convertidos para as
-     * coordenadas da captura (que é a tela reduzida por [captureScale]).
+     * Pixels the capture will see coming from the overlay itself, converted to capture
+     * coordinates (the screen scaled by [captureScale]).
      */
     fun mask(captureScale: Float): ExclusionMask {
         val shapes = boardView.shapes
@@ -177,7 +177,7 @@ class OverlayController(
         for (r in shapes.rects) {
             rects += floatArrayOf((r[0] + ox) * captureScale, (r[1] + oy) * captureScale, (r[2] + ox) * captureScale, (r[3] + oy) * captureScale)
         }
-        // O botão ♞ inteiro (inclui o anel que respira).
+        // The whole ♞ button, including the breathing ring.
         rects += floatArrayOf(
             bubbleParams.x * captureScale, bubbleParams.y * captureScale,
             (bubbleParams.x + bubbleSize) * captureScale, (bubbleParams.y + bubbleSize) * captureScale,
@@ -193,7 +193,7 @@ class OverlayController(
         return if (m.isEmpty) ExclusionMask.NONE else m
     }
 
-    /** Onde a camada do tabuleiro começa na tela (as formas são relativas a ela). Atualizado na thread de UI. */
+    /** Screen origin of the board layer (shapes are relative to it). Updated on the UI thread. */
     @Volatile private var boardOrigin = floatArrayOf(0f, 0f)
 
     fun hide() {

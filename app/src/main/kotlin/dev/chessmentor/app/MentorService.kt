@@ -34,8 +34,8 @@ import dev.chessmentor.core.vision.RgbFrame
 import java.nio.ByteOrder
 
 /**
- * Serviço em primeiro plano que captura a tela (MediaProjection), roda o pipeline
- * e mantém o overlay. Iniciado pelo launcher depois que o usuário autoriza a captura.
+ * Foreground service that captures the screen (MediaProjection), runs the pipeline
+ * and keeps the overlay. Started by the launcher once capture is authorized.
  */
 class MentorService : Service() {
     private val main = Handler(Looper.getMainLooper())
@@ -49,7 +49,7 @@ class MentorService : Service() {
     private val vision = Handler(visionThread.looper)
     private var overlay: OverlayController? = null
     private var pipeline: MentorSession? = null
-    /** A captura é feita em resolução reduzida (mais rápido e suficiente para ler o tabuleiro). */
+    /** Capture uses a reduced resolution: faster, and enough to read the board. */
     private val captureScale = 0.5f
     private var pixelBuffer = IntArray(0)
 
@@ -69,7 +69,7 @@ class MentorService : Service() {
             return START_NOT_STICKY
         }
 
-        // O Android exige o serviço em primeiro plano ANTES de obter a MediaProjection.
+        // Android requires the foreground service BEFORE obtaining the MediaProjection.
         startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
         store = SettingsStore(this)
         settings = store.load()
@@ -114,7 +114,7 @@ class MentorService : Service() {
         vision.post(frameLoop)
     }
 
-    /** Tamanho real da tela, incluindo barras do sistema (é o que a captura enxerga). */
+    /** Real screen size, including system bars (what the capture sees). */
     private fun screenSize(): Pair<Int, Int> {
         val wm = getSystemService(WindowManager::class.java)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -137,7 +137,7 @@ class MentorService : Service() {
                     pipeline?.onFrame(frame, ov.mask(captureScale))
                 }
             } catch (e: Exception) {
-                Log.w("ChessMentor", "erro processando quadro", e)
+                Log.w("ChessMentor", "error processing frame", e)
             }
             val period = 1000L / settings.captureFps.coerceIn(1, 10)
             val spent = System.currentTimeMillis() - started
@@ -145,7 +145,7 @@ class MentorService : Service() {
         }
     }
 
-    /** Converte o último quadro RGBA da ImageReader em ARGB. */
+    /** Converts the latest ImageReader RGBA frame to ARGB. */
     private fun grabFrame(): RgbFrame? {
         val image = imageReader?.acquireLatestImage() ?: return null
         try {
@@ -162,11 +162,11 @@ class MentorService : Service() {
                 ints.get(row, 0, minOf(rowInts, ints.remaining()))
                 val base = y * w
                 for (x in 0 until w) {
-                    val v = row[x] // bytes R,G,B,A lidos em little-endian = 0xAABBGGRR
+                    val v = row[x] // R,G,B,A bytes read as little-endian = 0xAABBGGRR
                     px[base + x] = (v and 0xFF00FF00.toInt()) or ((v and 0xFF) shl 16) or ((v shr 16) and 0xFF)
                 }
             }
-            // Cópia: o pipeline pode guardar referência enquanto o próximo quadro é lido.
+            // Copy: the pipeline may keep a reference while the next frame is read.
             return RgbFrame(w, h, px.copyOf())
         } finally {
             image.close()
@@ -241,11 +241,11 @@ class MentorService : Service() {
         @Volatile var running = false
             private set
 
-        /** Preenchido enquanto o serviço roda: a tela de estilo usa para aplicar mudanças ao vivo. */
+        /** Set while the service runs, so the style screen can apply changes live. */
         @Volatile private var styleListener: ((dev.chessmentor.core.style.StyleSettings) -> Unit)? = null
 
         @Volatile private var languageListener: (() -> Unit)? = null
-        /** Avisa o overlay que o idioma mudou (reconstrói a gaveta e a notificação). */
+        /** Tells the overlay the language changed (rebuilds the drawer and notification). */
         fun pushLanguage() { languageListener?.invoke() }
         fun pushStyle(s: dev.chessmentor.core.style.StyleSettings) { styleListener?.invoke(s) }
 

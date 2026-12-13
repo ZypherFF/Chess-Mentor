@@ -39,7 +39,7 @@ class ReviewTest {
         val best = classifier.classify(p, Move.parseUci("f1b5"), before, analysis("x", "a7a6" to 30))
         assertEquals(MoveClass.BEST, best.classification)
 
-        // Rainha pendurada: avaliação despenca para -700.
+        // Hanging queen: the evaluation drops to -700.
         val blunder = classifier.classify(p, Move.parseUci("d1e2"), before, analysis("x", "c6d4" to -700))
         assertEquals(MoveClass.BLUNDER, blunder.classification)
         assertEquals("Bb5", blunder.bestSan)
@@ -49,7 +49,7 @@ class ReviewTest {
     }
 
     @Test fun brilliantSacrifice() {
-        // Bxh7+ "grego": o bispo fica atacado pelo rei sem defesa, mas é o melhor lance e ganha.
+        // "Greek gift" Bxh7+: the bishop is attacked by the king and undefended, but it is best and wins.
         val p = Position.fromFen("r1bq1rk1/pppn1ppp/4p3/3pP3/1b1P4/2NB1N2/PPP2PPP/R2QK2R w KQ - 0 8")
         val m = Move.parseUci("d3h7")
         val before = analysis(p.toFen(), "d3h7" to 250, "e1g1" to 40)
@@ -76,7 +76,7 @@ class ReviewTest {
     }
 
     @Test fun coachFlagsHangingPieceAndArrows() {
-        // Dama branca em d4 atacada pelo cavalo em c6? Não: cavalo em e6 ataca d4 e a dama está sem defesa.
+        // White queen on d4 attacked by the knight on e6 and undefended.
         val p = Position.fromFen("rnb1kb1r/pppp1ppp/4n3/8/3Q4/8/PPP2PPP/RNB1KBNR w KQkq - 0 5")
         val a = analysis(p.toFen(), "d4e5" to 50, "d4a4" to 40)
         val advice = Coach.advise(p, Side.WHITE, a, HintLevel.FULL, maxArrows = 2, threatAlerts = true)

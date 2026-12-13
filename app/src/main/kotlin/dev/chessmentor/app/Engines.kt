@@ -16,7 +16,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 object Engines {
-    /** Binário do Stockfish empacotado como libstockfish.so (ver scripts/fetch-stockfish.sh). */
+    /** Stockfish binary packaged as libstockfish.so (see scripts/fetch-stockfish.sh). */
     fun stockfishBinary(context: Context): File =
         File(context.applicationInfo.nativeLibraryDir, "libstockfish.so")
 
@@ -32,8 +32,8 @@ object Engines {
 }
 
 /**
- * Engine remota via chess-api.com (Stockfish em servidor). Útil em aparelhos fracos ou
- * sem o binário local. Retorna só a linha principal; sem análise parcial.
+ * Remote engine via chess-api.com (server-side Stockfish), for weak devices or when there is
+ * no local binary. Returns only the main line, with no partial results.
  */
 class RemoteApiEngine(
     private val endpoint: String = "https://chess-api.com/v1",
@@ -61,7 +61,7 @@ class RemoteApiEngine(
             val moveText = json.optString("move", json.optString("lan", ""))
             val move = runCatching { Move.parseUci(moveText) }.getOrNull()
             val score: Score = if (!json.isNull("mate") && json.has("mate")) {
-                // A API informa o mate do ponto de vista das brancas.
+                // The API reports mate from White's point of view.
                 Score.Mate(json.getInt("mate"))
             } else {
                 Score.Cp((json.optDouble("eval", 0.0) * 100).toInt())

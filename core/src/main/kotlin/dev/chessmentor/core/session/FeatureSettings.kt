@@ -19,7 +19,7 @@ enum class PlayerSide(private val tr: Tr) {
     val label: String get() = tr.get()
 }
 
-/** Todas as opções que o jogador liga/desliga na gaveta do overlay. */
+/** All options toggled in the overlay drawer. */
 data class FeatureSettings(
     val hintLevel: HintLevel = HintLevel.FULL,
     val evalBar: Boolean = true,
@@ -34,6 +34,6 @@ data class FeatureSettings(
     val playerSide: PlayerSide = PlayerSide.AUTO,
     val captureFps: Int = 3,
 ) {
-    /** MultiPV: pelo menos 2 para detectar "lance único" (classificação Ótimo). */
+    /** MultiPV of at least 2 is needed to detect the only good move ("Great"). */
     val multiPv: Int get() = maxOf(arrows, 2)
 }

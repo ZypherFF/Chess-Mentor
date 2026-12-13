@@ -11,7 +11,7 @@ import java.awt.geom.Line2D
 import java.awt.geom.Path2D
 import java.awt.geom.RoundRectangle2D
 
-/** [Gfx] sobre Java2D, para testar e renderizar o overlay fora do Android. */
+/** [Gfx] on Java2D, to test and render the overlay outside Android. */
 class Java2dGfx(private val g2: Graphics2D, override val density: Float = 1.5f) : Gfx {
     init {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)

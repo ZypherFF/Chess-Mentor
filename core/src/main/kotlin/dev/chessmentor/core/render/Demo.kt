@@ -13,7 +13,7 @@ import dev.chessmentor.core.review.MoveClass
 import dev.chessmentor.core.review.MoveReview
 import dev.chessmentor.core.session.OverlayState
 
-/** Cenas de demonstração para a prévia de estilos (e testes). */
+/** Demo scenes for the style preview and tests. */
 enum class DemoScene(private val tr: Tr) {
     ARROWS(L.tr("Arrows", "Setas", "Flechas")),
     DANGER(L.tr("Hanging piece", "Peça pendurada", "Pieza colgada")),
@@ -26,7 +26,7 @@ enum class DemoScene(private val tr: Tr) {
 }
 
 object Demo {
-    /** Meio-jogo de uma Italiana: brancas jogam. */
+    /** Italian Game middlegame, White to move. */
     const val FEN = "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 6 5"
     val position: Position get() = Position.fromFen(FEN)
 

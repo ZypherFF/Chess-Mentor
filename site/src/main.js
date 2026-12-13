@@ -6,16 +6,20 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import { initHero } from './demo/hero.js'
 import { initPlayground } from './demo/playground.js'
+import { initI18n, onLangChange, t } from './i18n.js'
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches
 const $$ = (s, r = document) => [...r.querySelectorAll(s)]
 
-/* ---- faixa de selos ---- */
-const CLS = [['!!', 'Brilhante', '#26C2A3'], ['!', 'Ótimo', '#5C8BB0'], ['★', 'Melhor', '#81B64C'], ['👍', 'Excelente', '#96BC4B'], ['✓', 'Bom', '#95AF8A'], ['📖', 'Teoria', '#A88865'], ['?!', 'Imprecisão', '#F7C631'], ['?', 'Erro', '#FFA459'], ['✗', 'Chance perdida', '#FF7769'], ['??', 'Capivarada', '#FA412D']]
-document.getElementById('track').innerHTML = [...CLS, ...CLS].map(([s, l, c]) => `<span class="chip"><span class="s" style="background:${c}">${s}</span>${l}</span>`).join('')
+/* ---- feature ticker ---- */
+// Grey ramp: the brighter the badge, the better the move.
+const CLS = [['!!', 'brilliant', '#f8f9fa', '#212529'], ['!', 'great', '#e9ecef', '#212529'], ['★', 'best', '#dee2e6', '#212529'], ['👍', 'excellent', '#ced4da', '#212529'], ['✓', 'good', '#adb5bd', '#212529'], ['📖', 'book', '#6c757d', '#fff'], ['?!', 'inaccuracy', '#6c757d', '#fff'], ['?', 'mistake', '#495057', '#fff'], ['✗', 'miss', '#495057', '#fff'], ['??', 'blunder', '#212529', '#fff']]
+function renderTicker() {
+  document.getElementById('track').innerHTML = [...CLS, ...CLS].map(([s, key, bg, fg]) => `<span class="chip"><span class="s" style="background:${bg};color:${fg}">${s}</span>${t('cls.' + key)}</span>`).join('')
+}
 
-/* ---- título: cada palavra vira um elemento animável ---- */
+/* ---- title: each word becomes an animatable element ---- */
 function splitWords(root) {
   const walk = (node, grad) => {
     for (const child of [...node.childNodes]) {
@@ -39,7 +43,7 @@ function splitWords(root) {
   root.querySelectorAll('[data-grad]').forEach((n) => n.removeAttribute('data-grad'))
 }
 
-/* ---- versão mais recente da Release (com cache e fallback silencioso) ---- */
+/* ---- latest release version (cached, with silent fallback) ---- */
 async function loadRelease() {
   try {
     const key = 'cm-release'
@@ -56,15 +60,18 @@ async function loadRelease() {
     }
     if (data.tag) $$('[data-release-tag]').forEach((e) => (e.textContent = data.tag))
     if (data.size) $$('[data-release-size]').forEach((e) => (e.textContent = '~' + Math.round(data.size / 1048576) + ' MB'))
-  } catch { /* mantém os valores padrão do HTML */ }
+  } catch { /* keep the HTML default values */ }
 }
 
-/* ---- demonstrações (não dependem de GSAP) ---- */
+/* ---- demos (do not depend on GSAP) ---- */
+// Language first: the title is split into words after it has its final text.
+onLangChange(renderTicker)
+initI18n()
 initHero()
 initPlayground()
 loadRelease()
 
-/* ---- animações e rolagem suave ---- */
+/* ---- animations and smooth scrolling ---- */
 function initMotion() {
   gsap.registerPlugin(ScrollTrigger)
 
@@ -79,7 +86,7 @@ function initMotion() {
     lenis.scrollTo(a.getAttribute('href') === '#top' ? 0 : target, { offset: -70, duration: 1.4 })
   }))
 
-  // abertura
+  // hero entrance
   const h1 = document.getElementById('heroTitle')
   splitWords(h1)
   const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
@@ -88,10 +95,10 @@ function initMotion() {
     .fromTo('[data-hero="lead"],[data-hero="cta"],[data-hero="release"],[data-hero="trust"]', { y: 22, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, stagger: 0.1, clearProps: 'transform' }, '-=0.55')
     .fromTo('[data-hero="phone"]', { y: 70, opacity: 0, scale: 0.94 }, { y: 0, opacity: 1, scale: 1, duration: 1.2, clearProps: 'transform' }, 0.2)
 
-  // contadores começam em 0 só quando há animação (sem JS mostram o valor final)
+  // Counters start at 0 only when animating (without JS they show the final value).
   $$('[data-count]').forEach((b) => (b.textContent = '0'))
 
-  // revelar ao rolar
+  // reveal on scroll
   gsap.set('[data-reveal]', { y: 36 })
   ScrollTrigger.batch('[data-reveal]', {
     start: 'top 90%',
@@ -115,16 +122,16 @@ function initMotion() {
     gsap.to(o, { v: end, duration: 1.4, ease: 'power3.out', onUpdate: () => (b.textContent = Math.round(o.v)) })
   }
 
-  // barra de progresso e paralaxe
+  // progress bar and parallax
   gsap.to('#progress', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: 0.2 } })
   $$('[data-blob]').forEach((b) => gsap.to(b, { yPercent: +b.dataset.blob, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: true } }))
   $$('[data-parallax]').forEach((d) => gsap.to(d, { yPercent: +d.dataset.parallax, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: true } }))
 
-  // cabeçalho ganha borda ao rolar
+  // header gains a border on scroll
   const nav = document.getElementById('nav')
   ScrollTrigger.create({ start: 10, end: 'max', onToggle: (s) => nav.classList.toggle('border-line', s.isActive) })
 
-  // botões "magnéticos" e brilho que segue o mouse (só com mouse)
+  // "magnetic" buttons and mouse-following glow (mouse only)
   if (finePointer) {
     $$('[data-magnet]').forEach((b) => {
       const x = gsap.quickTo(b, 'x', { duration: 0.5, ease: 'power3.out' })
@@ -144,6 +151,13 @@ function initMotion() {
   }
 }
 
+// A language switch rewrites the title and can change the page height.
+onLangChange(() => {
+  if (reduced || document.documentElement.classList.contains('no-anim')) return
+  splitWords(document.getElementById('heroTitle'))
+  ScrollTrigger.refresh()
+})
+
 if (reduced) {
   document.documentElement.classList.add('no-anim')
   $$('[data-count]').forEach((b) => (b.textContent = b.dataset.count))
@@ -151,7 +165,7 @@ if (reduced) {
   if (acc) acc.style.strokeDashoffset = 8
 } else {
   try { initMotion() } catch (err) {
-    console.error('Animações desativadas:', err)
+    console.error('Animations disabled:', err)
     document.documentElement.classList.add('no-anim')
     $$('[data-count]').forEach((b) => (b.textContent = b.dataset.count))
   }

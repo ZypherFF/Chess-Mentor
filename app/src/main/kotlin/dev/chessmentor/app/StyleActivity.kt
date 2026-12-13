@@ -33,9 +33,8 @@ import dev.chessmentor.core.style.ThemePresets
 import java.util.Locale
 
 /**
- * Estilo e animações: temas prontos, cores personalizadas e animações, com prévia ao vivo
- * (a mesma que desenha o overlay na partida). Salva a cada mudança e, com o Mentor ligado,
- * aplica na hora.
+ * Style and animations screen with a live preview (same painter as the in-game overlay).
+ * Saves on every change and applies it immediately while Mentor is running.
  */
 @SuppressLint("SetTextI18n", "UseSwitchCompatOrMaterialCode")
 class StyleActivity : ComponentActivity() {
@@ -69,7 +68,7 @@ class StyleActivity : ComponentActivity() {
         build()
     }
 
-    /** Salva, aplica ao vivo e (se preciso) reconstrói a tela com as cores novas. */
+    /** Saves, applies live and, if needed, rebuilds the screen with the new colors. */
     private fun commit(s: StyleSettings, rebuild: Boolean = true) {
         style = s
         store.save(s)
@@ -93,7 +92,7 @@ class StyleActivity : ComponentActivity() {
         header.addView(ui.button(L.t("Done", "Concluir", "Listo"), surface, fg) { finish() })
         root.addView(header)
 
-        // Prévia fixa no topo (a lista de opções rola por baixo dela).
+        // Preview pinned at the top; the options scroll beneath it.
         (preview.parent as? LinearLayout)?.removeView(preview)
         val previewWidth = (resources.displayMetrics.widthPixels * 0.58f).toInt()
         root.addView(preview, LinearLayout.LayoutParams(previewWidth, -2).apply { gravity = Gravity.CENTER_HORIZONTAL })
@@ -123,7 +122,7 @@ class StyleActivity : ComponentActivity() {
         sv.post { sv.scrollTo(0, scrollY) }
     }
 
-    // ----------------------------------------------------------------------- Temas
+    // ----------------------------------------------------------------------- Themes
 
     private fun themesTab(col: LinearLayout) {
         col.addView(heading(L.t("Ready-made themes", "Temas prontos", "Temas listos")))
@@ -190,7 +189,7 @@ class StyleActivity : ComponentActivity() {
         return card
     }
 
-    // ----------------------------------------------------------------------- Cores
+    // ----------------------------------------------------------------------- Colors
 
     private fun colorsTab(col: LinearLayout) {
         col.addView(note(L.t("Tap a color to change it. Each tweak applies on top of the current theme (${style.baseTheme.emoji} ${style.baseTheme.name}).", "Toque numa cor para mudar. Cada ajuste vale sobre o tema atual (${style.baseTheme.emoji} ${style.baseTheme.name}).", "Toca un color para cambiarlo. Cada ajuste se aplica sobre el tema actual (${style.baseTheme.emoji} ${style.baseTheme.name}).")))
@@ -219,7 +218,7 @@ class StyleActivity : ComponentActivity() {
             }
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { setMargins(0, ui.dp(3), 0, ui.dp(3)) }
         }
-        // O quadradinho mostra a cor sobre um fundo xadrez simples para a transparência aparecer.
+        // The swatch shows the color over a checkerboard so transparency is visible.
         row.addView(View(this).apply {
             background = ui.rounded(color, 8f, muted, 1)
             layoutParams = LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)).apply { rightMargin = ui.dp(12) }
@@ -229,7 +228,7 @@ class StyleActivity : ComponentActivity() {
         return row
     }
 
-    // ----------------------------------------------------------------------- Animações
+    // ----------------------------------------------------------------------- Animations
 
     private fun animTab(col: LinearLayout) {
         val a = style.anim
@@ -260,7 +259,7 @@ class StyleActivity : ComponentActivity() {
         col.addView(note(L.t("Animations redraw the screen ~30 times per second only while something moves. On weaker devices, turn off the pulse and breathing.", "Animações redesenham a tela ~30 vezes por segundo só enquanto algo se mexe. Em aparelhos mais fracos, desligue o pulso e a respiração.", "Las animaciones redibujan la pantalla ~30 veces por segundo solo mientras algo se mueve. En dispositivos más lentos, desactiva el pulso y la respiración.")))
     }
 
-    // ----------------------------------------------------------------------- componentes
+    // ----------------------------------------------------------------------- Components
 
     private fun heading(t: String) = ui.text(t.uppercase(), 12f, accent, bold = true).apply { setPadding(0, ui.dp(16), 0, ui.dp(4)) }
     private fun note(t: String) = ui.text(t, 12f, muted).apply { setPadding(0, ui.dp(2), 0, ui.dp(4)) }

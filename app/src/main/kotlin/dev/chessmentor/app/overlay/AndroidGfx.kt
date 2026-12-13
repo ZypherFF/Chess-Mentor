@@ -7,7 +7,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import dev.chessmentor.core.render.Gfx
 
-/** [Gfx] sobre o Canvas do Android. Troque [canvas] a cada quadro. */
+/** [Gfx] on top of the Android Canvas. Swap [canvas] on every frame. */
 class AndroidGfx(override val density: Float) : Gfx {
     lateinit var canvas: Canvas
 

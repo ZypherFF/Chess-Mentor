@@ -1,8 +1,8 @@
 package dev.chessmentor.core.chess
 
 /**
- * Peças são codificadas como Int: positivo = brancas, negativo = pretas, 0 = vazio.
- * Valor absoluto: 1 peão, 2 cavalo, 3 bispo, 4 torre, 5 dama, 6 rei.
+ * Pieces are Ints: positive = white, negative = black, 0 = empty.
+ * Absolute value: 1 pawn, 2 knight, 3 bishop, 4 rook, 5 queen, 6 king.
  */
 object Piece {
     const val EMPTY = 0
@@ -21,7 +21,7 @@ object Piece {
     }
     fun of(type: Int, side: Side): Int = type * side.sign
 
-    /** Valor material aproximado em centipeões. */
+    /** Approximate material value in centipawns. */
     fun value(type: Int): Int = when (type) {
         PAWN -> 100
         KNIGHT -> 300
@@ -35,7 +35,7 @@ object Piece {
     fun fenChar(piece: Int): Char {
         val c = when (type(piece)) {
             PAWN -> 'p'; KNIGHT -> 'n'; BISHOP -> 'b'; ROOK -> 'r'; QUEEN -> 'q'; KING -> 'k'
-            else -> error("peça inválida: $piece")
+            else -> error("invalid piece: $piece")
         }
         return if (piece > 0) c.uppercaseChar() else c
     }
@@ -43,12 +43,12 @@ object Piece {
     fun fromFenChar(c: Char): Int {
         val type = when (c.lowercaseChar()) {
             'p' -> PAWN; 'n' -> KNIGHT; 'b' -> BISHOP; 'r' -> ROOK; 'q' -> QUEEN; 'k' -> KING
-            else -> throw IllegalArgumentException("caractere de peça inválido: $c")
+            else -> throw IllegalArgumentException("invalid piece character: $c")
         }
         return if (c.isUpperCase()) type else -type
     }
 
-    /** Letra usada na notação SAN (inglês, padrão PGN). */
+    /** SAN piece letter (English, PGN standard). */
     fun sanLetter(type: Int): String = when (type) {
         KNIGHT -> "N"; BISHOP -> "B"; ROOK -> "R"; QUEEN -> "Q"; KING -> "K"; else -> ""
     }
@@ -60,7 +60,7 @@ enum class Side(val sign: Int) {
     val opposite: Side get() = if (this == WHITE) BLACK else WHITE
 }
 
-/** Casas: índice = rank * 8 + file, com a1 = 0, h1 = 7, a8 = 56, h8 = 63. */
+/** Squares: index = rank * 8 + file, with a1 = 0, h1 = 7, a8 = 56, h8 = 63. */
 object Square {
     fun of(file: Int, rank: Int): Int = rank * 8 + file
     fun file(sq: Int): Int = sq and 7
@@ -68,15 +68,15 @@ object Square {
     fun onBoard(file: Int, rank: Int): Boolean = file in 0..7 && rank in 0..7
     fun name(sq: Int): String = "${'a' + file(sq)}${'1' + rank(sq)}"
     fun parse(name: String): Int {
-        require(name.length == 2) { "casa inválida: $name" }
+        require(name.length == 2) { "invalid square: $name" }
         val f = name[0] - 'a'
         val r = name[1] - '1'
-        require(onBoard(f, r)) { "casa inválida: $name" }
+        require(onBoard(f, r)) { "invalid square: $name" }
         return of(f, r)
     }
 }
 
-/** Lance no formato UCI. [promotion] é o tipo da peça promovida (0 se não houver). */
+/** Move in UCI terms. [promotion] is the promoted piece type (0 if none). */
 data class Move(val from: Int, val to: Int, val promotion: Int = 0) {
     fun uci(): String = buildString {
         append(Square.name(from)); append(Square.name(to))
@@ -87,7 +87,7 @@ data class Move(val from: Int, val to: Int, val promotion: Int = 0) {
 
     companion object {
         fun parseUci(text: String): Move {
-            require(text.length == 4 || text.length == 5) { "lance UCI inválido: $text" }
+            require(text.length == 4 || text.length == 5) { "invalid UCI move: $text" }
             val promo = if (text.length == 5) Piece.type(Piece.fromFenChar(text[4])) else 0
             return Move(Square.parse(text.substring(0, 2)), Square.parse(text.substring(2, 4)), promo)
         }
