@@ -96,6 +96,7 @@ function openGame(g) {
     flipped: g.black.username.toLowerCase() === list.user.toLowerCase(),
     me: g.black.username.toLowerCase() === list.user.toLowerCase() ? 'b' : 'w',
   })
+  stopRun()
   shownKey = ''
   $('review').hidden = false
   $('review').scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -192,6 +193,9 @@ function players() {
 const ROOK_HOP = { wk: ['h1', 'f1'], wq: ['a1', 'd1'], bk: ['h8', 'f8'], bq: ['a8', 'd8'] }
 let pieceMap = {}
 let shownKey = ''
+let timer = null // autoplay or fast-run step
+let rush = null // { lastSound } while running quickly to the first or last move
+let autoplaying = false
 
 /**
  * Slides the pieces of [move] (and the rook when castling) from their old squares; a captured
@@ -252,8 +256,13 @@ function show(ply) {
     if (Math.abs(step) === 1) animate(step > 0 ? move : game.moves[prev - 1], step > 0, old)
     if (step !== 0) {
       const m = step > 0 ? move : game.moves[prev - 1]
-      playMove(m, m.color === game.me)
-      if (step > 0 && game.ply === game.moves.length) play('game-end', 350)
+      if (!rush) playMove(m, m.color === game.me)
+      else if (performance.now() - rush.lastSound > 55) {
+        // Fast run to the first or last move: quicker, sparser sounds.
+        rush.lastSound = performance.now()
+        playMove(m, m.color === game.me, 1.6)
+      }
+      if (step > 0 && game.ply === game.moves.length) play('game-end', rush ? 120 : 350)
     }
   }
   const ov = $('ov')
@@ -312,11 +321,69 @@ $('list').addEventListener('click', (e) => {
 })
 $('moves').addEventListener('click', (e) => {
   const b = e.target.closest('.an-mv')
-  if (b) show(+b.dataset.ply)
+  if (b) goTo(+b.dataset.ply)
 })
+/* ---------- autoplay and fast runs ---------- */
+
+const AUTOPLAY_MS = 1000
+
+function stopRun() {
+  clearTimeout(timer)
+  timer = null
+  rush = null
+  $('board').parentElement.style.removeProperty('--slide')
+  setAutoplay(false)
+}
+
+function setAutoplay(on) {
+  autoplaying = on
+  const b = $('autoplay')
+  b.textContent = on ? '⏸' : '⏵'
+  b.setAttribute('aria-pressed', on)
+  b.dataset.i18nAria = on ? 'an.pause' : 'an.play'
+  b.setAttribute('aria-label', t(b.dataset.i18nAria))
+}
+
+/** Steps one move at a time to [target], quickly, so the pieces visibly run there (like Chess.com). */
+function runTo(target) {
+  stopRun()
+  target = Math.max(0, Math.min(game.moves.length, target))
+  const dist = Math.abs(target - game.ply)
+  if (dist <= 1) return show(target)
+  const stepMs = Math.max(25, Math.min(90, 1100 / dist))
+  rush = { lastSound: 0 }
+  $('board').parentElement.style.setProperty('--slide', stepMs * 0.9 + 'ms')
+  const dir = Math.sign(target - game.ply)
+  const tick = () => {
+    show(game.ply + dir)
+    if (game.ply === target) return stopRun()
+    timer = setTimeout(tick, stepMs)
+  }
+  tick()
+}
+
+function toggleAutoplay() {
+  if (autoplaying) return stopRun()
+  stopRun()
+  if (game.ply >= game.moves.length) show(0) // replay from the start
+  setAutoplay(true)
+  const tick = () => {
+    show(game.ply + 1)
+    if (game.ply >= game.moves.length) return stopRun()
+    timer = setTimeout(tick, AUTOPLAY_MS)
+  }
+  timer = setTimeout(tick, 350)
+}
+
+/** Manual navigation pauses autoplay. */
+const goTo = (ply) => { stopRun(); show(ply) }
+
+$('autoplay').addEventListener('click', toggleAutoplay)
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => {
-  const to = { first: 0, prev: game.ply - 1, next: game.ply + 1, last: game.moves.length }[b.dataset.go]
-  show(to)
+  const go = b.dataset.go
+  if (go === 'first') runTo(0)
+  else if (go === 'last') runTo(game.moves.length)
+  else goTo(game.ply + (go === 'next' ? 1 : -1))
 }))
 $('flip').addEventListener('click', () => { game.flipped = !game.flipped; show(game.ply) })
 const syncSound = () => {
@@ -328,8 +395,10 @@ syncSound()
 $('depth').addEventListener('change', () => { if (!$('review').hidden) analyzeGame() })
 document.addEventListener('keydown', (e) => {
   if ($('review').hidden || e.target.matches('input, select, textarea')) return
-  if (e.key === 'ArrowLeft') show(game.ply - 1)
-  else if (e.key === 'ArrowRight') show(game.ply + 1)
+  if (e.key === 'ArrowLeft') goTo(game.ply - 1)
+  else if (e.key === 'ArrowRight') goTo(game.ply + 1)
+  else if (e.key === 'Home') runTo(0)
+  else if (e.key === 'End') runTo(game.moves.length)
   else return
   e.preventDefault()
 })

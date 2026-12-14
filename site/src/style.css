@@ -259,7 +259,7 @@ details.faq p { margin-top: 0.8rem; color: var(--color-ink-2); }
 .an-counts > div > span:first-child { display: flex; align-items: center; gap: 8px; text-align: left; }
 .an-counts .h { color: var(--color-ink-3); font-size: 12px; }
 #progressWrap.finished .an-progress > div { animation: none; }
-.an-board .pc { transition-duration: 0.28s; }
+.an-board .pc { transition-duration: var(--slide, 0.28s); }
 .an-fade-out { animation: an-fade 0.3s ease-out forwards; }
 .an-fade-in { animation: an-fade 0.3s ease-out reverse both; }
 @keyframes an-fade { to { opacity: 0; transform: scale(0.8); } }

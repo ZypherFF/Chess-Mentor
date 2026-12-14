@@ -145,6 +145,8 @@ const PT = {
   "an.last": "Último lance",
   "an.flip": "Girar o tabuleiro",
   "an.sound": "Som",
+  "an.play": "Reprodução automática",
+  "an.pause": "Pausar",
   "an.reviewTitle": "Revisão da partida",
   "an.depth": "Profundidade",
   "an.fast": "Rápida",
@@ -183,6 +185,7 @@ const PT = {
 }
 
 const EN = {
+  "an.pause": "Pause",
   "an.badName": "Type a valid Chess.com username.",
   "an.loading": "Looking for games…",
   "an.noGames": "No finished games found.",
