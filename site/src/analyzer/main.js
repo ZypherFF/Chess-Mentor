@@ -9,7 +9,7 @@ import { currentLang, initI18n, onLangChange, t, tf } from '../i18n.js'
 import { archives, games, outcome, PlayerNotFound } from './chesscom.js'
 import { Engine } from './engine.js'
 import { classify, displayScore, OpeningBook, summarize, threatened, WinChance } from './review.js'
-import { playMove, setSound, soundOn } from './sound.js'
+import { play, playMove, setSound, soundOn } from './sound.js'
 
 const $ = (id) => document.getElementById(id)
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -94,12 +94,14 @@ function openGame(g) {
     fens: [moves[0]?.before ?? chess.fen(), ...moves.map((m) => m.after)],
     analyses: [], reviews: [], ply: 0,
     flipped: g.black.username.toLowerCase() === list.user.toLowerCase(),
+    me: g.black.username.toLowerCase() === list.user.toLowerCase() ? 'b' : 'w',
   })
   shownKey = ''
   $('review').hidden = false
   $('review').scrollIntoView({ behavior: 'smooth', block: 'start' })
   renderMoves()
   show(0)
+  play('game-start')
   analyzeGame()
 }
 
@@ -125,6 +127,7 @@ async function analyzeGame() {
     if (i === game.ply || i === game.ply + 1) show(game.ply)
   }
   renderSummary()
+  play('notify')
 }
 
 const uci = (m) => m.from + m.to + (m.promotion ?? '')
@@ -247,7 +250,11 @@ function show(ply) {
     const old = pieceMap
     pieceMap = buildBoard($('board'), $('pieces'), game.fens[game.ply])
     if (Math.abs(step) === 1) animate(step > 0 ? move : game.moves[prev - 1], step > 0, old)
-    if (step !== 0) playMove(step > 0 ? move : game.moves[prev - 1])
+    if (step !== 0) {
+      const m = step > 0 ? move : game.moves[prev - 1]
+      playMove(m, m.color === game.me)
+      if (step > 0 && game.ply === game.moves.length) play('game-end', 350)
+    }
   }
   const ov = $('ov')
   ov.innerHTML = ''
