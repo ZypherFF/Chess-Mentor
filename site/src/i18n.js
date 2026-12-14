@@ -144,6 +144,7 @@ const PT = {
   "an.next": "Próximo lance",
   "an.last": "Último lance",
   "an.flip": "Girar o tabuleiro",
+  "an.sound": "Som",
   "an.reviewTitle": "Revisão da partida",
   "an.depth": "Profundidade",
   "an.fast": "Rápida",

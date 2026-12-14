@@ -41,6 +41,14 @@
 
 Board reading pauses while the drawer is open, so the menu is not mistaken for the board.
 
+## Analyzer
+
+The website also has an **[Analyzer](https://zypherff.github.io/Chess-Mentor/analyzer.html)** for games you have already played. Type your Chess.com username, pick a finished game, and Stockfish reviews it right in your browser: a rating for every move, accuracy for both sides, the opening, the best alternative when a move falls short, and corners around pieces left under attack. Nothing to install.
+
+Only finished games are listed; games in progress are never analyzed.
+
+![Analyzer reviewing a game in the middlegame](docs/analyzer.png)
+
 ## Build from source
 
 You need **JDK 17 to 24** and, for the APK, the **Android SDK**.

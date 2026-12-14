@@ -70,6 +70,9 @@ const Hanging = {
   },
 }
 
+/** Pieces of the side to move in [fen] that are en prise (the app's hanging-piece alert). */
+export const threatened = (fen) => Hanging.pieces(position(fen), sideToMove(fen))
+
 /* ---------- opening book (same lines as the app) ---------- */
 
 const LINES = [

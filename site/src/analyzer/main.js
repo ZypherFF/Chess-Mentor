@@ -4,11 +4,12 @@ import '@fontsource-variable/inter'
 import '@fontsource-variable/bricolage-grotesque'
 import { Chess } from 'chess.js'
 import { CLS_BY_KEY } from '../classes.js'
-import { badge, buildBoard, drawArrow, setFlipped } from '../demo/chess.js'
+import { badge, brackets, buildBoard, drawArrow, place, setFlipped } from '../demo/chess.js'
 import { currentLang, initI18n, onLangChange, t, tf } from '../i18n.js'
 import { archives, games, outcome, PlayerNotFound } from './chesscom.js'
 import { Engine } from './engine.js'
-import { classify, displayScore, OpeningBook, summarize, WinChance } from './review.js'
+import { classify, displayScore, OpeningBook, summarize, threatened, WinChance } from './review.js'
+import { playMove, setSound, soundOn } from './sound.js'
 
 const $ = (id) => document.getElementById(id)
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -94,6 +95,7 @@ function openGame(g) {
     analyses: [], reviews: [], ply: 0,
     flipped: g.black.username.toLowerCase() === list.user.toLowerCase(),
   })
+  shownKey = ''
   $('review').hidden = false
   $('review').scrollIntoView({ behavior: 'smooth', block: 'start' })
   renderMoves()
@@ -184,25 +186,75 @@ function players() {
   $('pBottom').innerHTML = row(game.flipped ? 'b' : 'w')
 }
 
-/** Shows the position after [ply] moves, with the rating of that move and the best alternative. */
-function show(ply) {
-  game.ply = Math.max(0, Math.min(game.moves.length, ply))
-  setFlipped(game.flipped)
-  players()
-  buildBoard($('board'), $('pieces'), game.fens[game.ply])
-  const ov = $('ov')
-  ov.innerHTML = ''
-  const move = game.moves[game.ply - 1]
-  const r = game.reviews[game.ply - 1]
-  if (move) for (const s of [move.from, move.to]) document.querySelector(`#board [data-sq="${s}"]`)?.classList.add('hl')
+const ROOK_HOP = { wk: ['h1', 'f1'], wq: ['a1', 'd1'], bk: ['h8', 'f8'], bq: ['a8', 'd8'] }
+let pieceMap = {}
+let shownKey = ''
 
-  // Evaluation of the shown position.
+/**
+ * Slides the pieces of [move] (and the rook when castling) from their old squares; a captured
+ * piece fades out going forward and fades back in going backward. [old] is the previous piece map.
+ */
+function animate(move, forward, old) {
+  const slides = [[move.from, move.to]]
+  const castle = move.flags.includes('k') ? 'k' : move.flags.includes('q') ? 'q' : null
+  if (castle) slides.push(ROOK_HOP[move.color + castle])
+  for (const [a, b] of slides) {
+    const [from, to] = forward ? [a, b] : [b, a]
+    const p = pieceMap[to]
+    if (!p) continue
+    p.style.transition = 'none'
+    place(p, from)
+    void p.offsetWidth // commit the start position before sliding
+    p.style.transition = ''
+    place(p, to)
+  }
+  if (!move.captured) return
+  const capSq = move.flags.includes('e') ? move.to[0] + move.from[1] : move.to
+  if (forward) {
+    const ghost = old[capSq]?.cloneNode(true)
+    if (!ghost) return
+    ghost.classList.add('an-fade-out')
+    $('pieces').prepend(ghost)
+    setTimeout(() => ghost.remove(), 400)
+  } else pieceMap[capSq]?.classList.add('an-fade-in')
+}
+
+/** Evaluation bar of the shown position. */
+function updateEval(r) {
   const a = game.analyses[game.ply]
   const score = a?.lines[0]?.score ?? (r ? r.evalAfter : null)
   const win = score ? WinChance.of(score, 'w') : 50
   $('evalW').style.height = win + '%'
   $('evalTag').textContent = score ? displayScore(score) : '…'
   $('evalTag').style.bottom = Math.min(94, Math.max(6, win)) + '%'
+}
+
+/** Shows the position after [ply] moves, with the rating of that move and the best alternative. */
+function show(ply) {
+  const prev = game.ply
+  game.ply = Math.max(0, Math.min(game.moves.length, ply))
+  const step = game.ply - prev
+  setFlipped(game.flipped)
+  players()
+  const move = game.moves[game.ply - 1]
+  const r = game.reviews[game.ply - 1]
+  // Progress updates call show() too: redraw only what changed, so a running slide is not cut.
+  const key = `${game.ply}|${game.flipped}|${r?.cls ?? ''}`
+  if (key === shownKey && step === 0) return updateEval(r)
+  const boardChanged = !shownKey.startsWith(`${game.ply}|${game.flipped}|`)
+  shownKey = key
+  if (boardChanged) {
+    const old = pieceMap
+    pieceMap = buildBoard($('board'), $('pieces'), game.fens[game.ply])
+    if (Math.abs(step) === 1) animate(step > 0 ? move : game.moves[prev - 1], step > 0, old)
+    if (step !== 0) playMove(step > 0 ? move : game.moves[prev - 1])
+  }
+  const ov = $('ov')
+  ov.innerHTML = ''
+  if (move) for (const s of [move.from, move.to]) document.querySelector(`#board [data-sq="${s}"]`)?.classList.add('hl')
+  // Pieces of the side to move that the last move left under attack.
+  for (const s of threatened(game.fens[game.ply])) brackets(ov, s, '#f8f9fa').classList.add('on')
+  updateEval(r)
 
   let icon = '♞', text
   if (!move) text = t('an.start')
@@ -240,6 +292,7 @@ onLangChange(() => {
     if (game.analyses.length === game.fens.length) renderSummary()
     const w = $('progressWrap').dataset
     if (w.total) progress(+w.done, +w.total)
+    shownKey = '' // texts change: redraw
     show(game.ply)
   }
 })
@@ -259,6 +312,12 @@ document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click'
   show(to)
 }))
 $('flip').addEventListener('click', () => { game.flipped = !game.flipped; show(game.ply) })
+const syncSound = () => {
+  $('sound').textContent = soundOn() ? '🔊' : '🔇'
+  $('sound').setAttribute('aria-pressed', soundOn())
+}
+$('sound').addEventListener('click', () => { setSound(!soundOn()); syncSound() })
+syncSound()
 $('depth').addEventListener('change', () => { if (!$('review').hidden) analyzeGame() })
 document.addEventListener('keydown', (e) => {
   if ($('review').hidden || e.target.matches('input, select, textarea')) return
